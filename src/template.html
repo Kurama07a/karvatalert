@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KarvatAlert digital twin</title>
+<meta name="claude:search" content="An interactive 3D simulation of KarvatAlert, a smart air mattress that helps prevent bedsores. A patient figure rests on a quilted mattress with a honeycomb of 187 small air cells inside and a pressure-map sheet that reads every cell. When one spot such as an elbow, heel or the sacrum gets too much pressure, only the few cells under it soften and the ring around it firms up. Play recorded scenarios, such as sacrum pressure building up, pressure on one elbow, heels under pressure, two spots at once, a relief that is not enough and needs a tilt, a wet pad, a leak or a power cut, or drag sliders for pressure on each bedsore-prone spot and for skin humidity and temperature and watch the bed respond. A smartphone frame shows the nurse's companion app with a mattress map, alerts and a handover log. Concept simulation with illustrative values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1218);--ink:light-dark(#14110f,#eef1f4);--mute:light-dark(#59626d,#9ba6b2);--line:light-dark(#e2e6ea,#27303a);--card:light-dark(#f4f6f8,#151b23);--s1:light-dark(#e6ecf2,#16202b);--s2:light-dark(#fbfcfd,#0b0f14);--air:light-dark(#1769c9,#5aa9ff);--ok:light-dark(#21884a,#4cc27a);--warn:light-dark(#c98800,#f4b942);--bad:light-dark(#d23434,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--air);outline-offset:2px}
+button.on,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:22px;font-weight:700}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+#sound{margin-left:auto}
+</style>
+<header>
+  <h1>KarvatAlert</h1>
+  <span class="tag">Concept simulation · illustrative values</span>
+  <button id="sound" aria-pressed="false">Buzzer sound off</button>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) auto;min-height:0}
+#ctrl{overflow-y:auto;border-right:1px solid var(--line);padding:12px 14px 28px;display:flex;flex-direction:column;gap:12px}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px}
+.mtabs button{border:0;background:none;font-weight:600}
+.mtabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.pane{display:flex;flex-direction:column;gap:10px}.pane[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin:0}
+#playAll{background:var(--air);color:var(--bg);border-color:var(--air);font-weight:600}
+#scList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#scList button{width:100%;text-align:left;padding:9px 12px;min-height:56px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;border-radius:12px}
+#scList button i{grid-row:1/3;width:26px;height:26px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;color:var(--mute)}
+#scList button b{font-size:14px}#scList button span{font-size:13px;color:var(--mute);grid-column:2}
+#scList button.on{border-color:var(--air);background:color-mix(in srgb,var(--air) 9%,var(--bg));color:var(--ink)}
+#scList button.on i{background:var(--air);color:var(--bg)}
+.h{font-size:14px;font-weight:700;margin:4px 0 6px}
+.grp{display:flex;flex-direction:column;gap:4px}
+.sl{display:grid;grid-template-columns:7em minmax(0,1fr) 6.2em;gap:8px;align-items:center;font-size:14px}
+.sl label{font-weight:500}
+.sl input{width:100%;accent-color:var(--air);height:28px}
+.sl output{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;line-height:1.2}
+.sl output b{display:block;font-size:14px}
+.sl output small{color:var(--mute);white-space:nowrap;font-size:12px}
+.sl output .ok{color:var(--ok)}.sl output .warn{color:var(--warn)}.sl output .bad{color:var(--bad)}
+.evts{display:flex;flex-wrap:wrap;gap:6px}.evts button{min-height:38px;font-size:13px;padding:0 11px}
+#stage{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--s1),var(--s2) 78%);min-height:440px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:16px;padding:24px;text-align:center}
+#tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#tools>*{pointer-events:auto}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;min-height:36px;padding:0 11px;border-radius:9px}
+.seg button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:3px 7px;white-space:nowrap;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.lb b{font-weight:600}
+.lb.big{font-size:17px;font-weight:700;padding:7px 12px;border-width:2px}
+.lb.good{border-color:var(--ok)}.lb.badl{border-color:var(--bad)}.lb.info{border-color:var(--air)}
+#tip{position:absolute;pointer-events:none;font-size:13px;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 9px;max-width:260px;display:none;z-index:5}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute)}
+#cap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:0 10px 30px rgb(0 0 0/.18);display:none;z-index:3}
+#cap p{margin:0 0 10px;font-size:18px;line-height:1.35;font-weight:500}
+#cap .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cap .nav span{margin-right:auto;color:var(--mute);font-size:13px}
+#cap .bar{height:4px;border-radius:2px;background:var(--card);margin:-2px 0 10px;overflow:hidden}
+#cap .bar i{display:block;height:100%;width:0;background:var(--air)}
+#cNext{background:var(--air)!important;border-color:var(--air)!important;color:var(--bg)!important;font-weight:600}
+</style>
+<main>
+<aside id="ctrl" aria-label="Simulation controls">
+  <div class="mtabs" role="tablist">
+    <button data-mode="scen" class="on" role="tab">Scenarios</button>
+    <button data-mode="try" role="tab">Try it yourself</button>
+  </div>
+  <section class="pane" id="pScen">
+    <p class="note">Recorded situations: different pressure on different spots of the body, and how the bed responds.</p>
+    <button id="playAll">Play all scenarios</button>
+    <ol id="scList"></ol>
+  </section>
+  <section class="pane" id="pTry" hidden>
+    <p class="note">Drag a slider to put more weight on one spot. Weight is never lost: the rest of the body gets lighter. If a spot stays above this patient's limit, the bed softens only the few cells under it, firms up the ring around it, and the slider comes back down by itself. After a rest, the cells refill and everything returns to normal.</p>
+    <div class="grp"><div class="h">Pressure on each spot</div>
+    <div id="zSliders"></div>
+    <p class="note" id="wsum"></p></div>
+    <div class="grp"><div class="h">Skin microclimate</div>
+    <div id="mSliders"></div>
+    <div class="h" style="margin-top:12px">Events</div>
+    <div class="evts" id="evts">
+      <button data-ev="exit" aria-pressed="false">Leaves bed</button>
+      <button data-ev="leak" aria-pressed="false">Air leak</button>
+      <button data-ev="power" aria-pressed="false">Power cut</button>
+      <button data-ev="fault" aria-pressed="false">Sensor fault</button>
+      <button data-ev="stuck" aria-pressed="false">Pump stuck</button>
+    </div></div>
+    <button id="calm">Reset to a calm patient</button>
+    <p class="note">In the real bed the bed acts once pressure has lasted long enough for this patient's Braden score, and a relieved spot rests about 30 minutes. Here both take a few seconds so you can see them.</p>
+  </section>
+</aside>
+
+<section id="stage" aria-label="3D view of the bed">
+  <canvas id="gl"></canvas>
+  <div id="load">Loading the 3D bed…</div>
+  <div id="labels"></div>
+  <div id="tools">
+    <div class="seg" id="views" role="group" aria-label="Camera">
+      <button data-v="overview" class="on">Overview</button>
+      <button data-v="side">Side</button>
+      <button data-v="air">Air system</button>
+      <button data-v="heels">Heels</button>
+      <button data-v="foot">Foot end</button>
+      <button data-v="top">Top</button>
+    </div>
+    <div class="seg" role="group" aria-label="Layers">
+      <button id="xray" aria-pressed="false">X-ray</button>
+      <button id="explode" aria-pressed="false">Exploded</button>
+    </div>
+  </div>
+  <div id="tip"></div>
+  <div id="hint">Drag to turn the bed · scroll or pinch to zoom · hover any part</div>
+  <div id="cap" aria-live="polite">
+    <p id="cText"></p>
+    <div class="bar"><i id="cBar"></i></div>
+    <div class="nav"><span id="cStep"></span><button id="cBack">Back</button><button id="cPlay">Pause</button><button id="cClose">Close</button><button id="cNext">Next</button></div>
+  </div>
+</section>
+
+<style>
+#phoneCol{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 18px;border-left:1px solid var(--line);background:var(--bg)}
+#phoneCol .cap{margin:0;font-size:14px;font-weight:600;text-align:center}
+#phoneCol .cap small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.phone{height:min(780px,calc(100vh - 150px));min-height:560px;aspect-ratio:9/19;background:#0b0d10;border-radius:44px;padding:10px;box-shadow:0 18px 40px rgb(0 0 0/.25),inset 0 0 0 2px #2a2f36}
+.scr{position:relative;height:100%;border-radius:35px;overflow:hidden;background:#f3f5f8;color:#14181d;display:flex;flex-direction:column;font-size:14px;color-scheme:light}
+.scr button,.scr select{color:#14181d;background:#fff;border-color:#dfe3e8;min-height:38px;font-size:13px;padding:0 10px}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.sb .nt{width:84px;height:22px;background:#0b0d10;border-radius:12px}
+.sbi{display:flex;gap:5px;align-items:center}.sbi i{display:inline-block;width:20px;height:10px;border:1.5px solid #14181d;border-radius:3px;position:relative}.sbi i::after{content:"";position:absolute;inset:1px;right:5px;background:#14181d;border-radius:1px}
+.appbar{display:flex;align-items:baseline;justify-content:space-between;padding:6px 16px 8px}
+.appbar b{font-size:18px}.appbar span{font-size:13px;color:#5c6672}
+.pbody{flex:1;overflow-y:auto;padding:0 12px 12px}
+.scrn{display:none;flex-direction:column;gap:9px}.scrn.on{display:flex}
+.card{background:#fff;border-radius:16px;padding:11px 12px;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bt{font-size:22px;font-weight:700;line-height:1.1}
+.bs{font-size:12px;color:#5c6672;margin-top:3px}
+.bs select{min-height:30px;padding:0 4px}
+#map{max-height:350px;width:auto;margin:0 auto;display:block}
+.hs{display:grid;grid-template-columns:8px minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:5px 0;font-size:13px;border-top:1px solid #eef0f3}.hs:nth-child(2){border-top:0}
+.hs i{width:8px;height:8px;border-radius:50%;background:#1769c9;display:inline-block}.hs span{grid-column:2;color:#5c6672;font-variant-numeric:tabular-nums}
+#map text{font-family:Inter,system-ui,sans-serif}
+.pill{font-size:12px;background:#eef1f5;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.stat{border-radius:12px;padding:8px 11px;font-weight:600;font-size:14px;background:#e3f4ea;color:#155c32}
+.stat.blue{background:#e3eefb;color:#0f4f99}.stat.amber{background:#fcf0d4;color:#7a5200}.stat.red{background:#fde2e2;color:#9e1f1f}
+.acts3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.acts3 button{padding:0 4px;font-weight:600}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef1f5;border-radius:12px;padding:3px}
+.seg3 button{border:0;background:none;font-weight:600;min-height:36px}
+.seg3 button.on{background:#1769c9;color:#fff}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini div{background:#fff;border-radius:12px;padding:7px 10px;font-size:12px;color:#5c6672}
+.mini b{display:block;font-size:15px;color:#14181d;font-variant-numeric:tabular-nums}
+.mini .w{background:#fcf0d4}
+.ev{list-style:none;margin:0;padding:0;font-size:13px}
+.ev li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid #eef0f3;align-items:baseline}
+.ev li:first-child{border-top:0}
+.ev i{width:8px;height:8px;border-radius:50%;background:#9aa3ad;display:inline-block}
+.ev i.red{background:#d93b3b}.ev i.amber{background:#e0a100}.ev i.ok{background:#2fa75f}.ev i.air{background:#1769c9}
+.h3{font-size:13px;font-weight:600;color:#5c6672;margin:2px 2px 0}
+.al{border-radius:14px;padding:10px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0c35a}
+.al.red{box-shadow:inset 0 0 0 1.5px #e46262}
+.al .t{font-weight:700;font-size:14px}.al .d{font-size:13px;color:#5c6672;margin-top:2px}
+.al .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.al .a button{font-weight:600}
+.none{font-size:13px;color:#5c6672;padding:6px 2px}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kg div{background:#fff;border-radius:12px;padding:9px 10px}
+.kg b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kg span{font-size:12px;color:#5c6672}
+.bed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;border:0;text-align:left;min-height:56px;width:100%}
+.bed .dot{width:12px;height:12px;border-radius:50%;background:#2fa75f}
+.bed .dot.amber{background:#e0a100}.bed .dot.red{background:#d93b3b}.bed .dot.blue{background:#1769c9}
+.bed b{font-size:15px}.bed span{display:block;font-size:12px;color:#5c6672}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e6e9ee;padding:4px 6px 14px}
+.tabs button{border:0;background:none;min-height:46px;font-size:12px;font-weight:600;color:#6b7480;position:relative;border-radius:10px}
+.tabs button.on{color:#1769c9;background:#eef4fc}
+.tabs i{position:absolute;top:4px;right:10px;min-width:18px;height:18px;border-radius:9px;background:#d93b3b;color:#fff;font-style:normal;font-size:11px;line-height:18px;padding:0 4px;display:none}
+.push{position:absolute;left:10px;right:10px;top:-130px;background:rgb(255 255 255/.97);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgb(0 0 0/.25);z-index:5;transition:top .35s ease;cursor:pointer}
+.push.on{top:44px}
+.push .w{display:flex;justify-content:space-between;font-size:12px;color:#5c6672}
+.push b{display:block;font-size:14px;margin-top:2px}.push span{font-size:13px;color:#3b434c}
+@media(max-width:1279px){html,body{height:auto}body{display:block}main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}#stage{min-height:620px;grid-column:1;grid-row:1}#phoneCol{grid-column:2;grid-row:1}#ctrl{grid-column:1/-1;grid-row:2;border-right:0;border-top:1px solid var(--line)}#scList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}#pTry{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px 28px}#pTry>.note,#pTry>#calm{grid-column:1/-1}#pTry[hidden]{display:none}}
+@media(max-width:980px){main{display:flex;flex-direction:column}#stage{height:64vh;min-height:440px;order:1}#ctrl{order:2;display:flex}#phoneCol{order:3;border-left:0;border-top:1px solid var(--line);padding:18px 12px 28px}.phone{height:720px;min-height:0;max-width:calc(100vw - 24px)}}
+</style>
+<aside id="phoneCol" aria-label="Nurse companion app">
+  <p class="cap">On the nurse's smartphone<small>KarvatAlert companion app</small></p>
+  <div class="phone"><div class="scr">
+    <div class="sb"><span>02:10</span><span class="nt"></span><span class="sbi">4G <i></i></span></div>
+    <div class="push" id="push"></div>
+    <div class="appbar"><b>KarvatAlert</b><span>Ward 4 · Night</span></div>
+    <div class="pbody" id="pbody">
+      <section class="scrn on" id="sBed">
+        <div class="card">
+          <div class="bh"><div><div class="bt">Bed 12</div>
+            <div class="bs">65 kg · <label for="braden">Braden</label> <select id="braden"></select></div><div class="bs">Bed acts above <b id="limit">30</b> mmHg</div></div>
+            <span class="pill" id="pPos">On back</span></div>
+        </div>
+        <div class="stat" id="pStat">All zones under the limit</div>
+        <div class="card" style="padding:8px 6px 4px"><svg id="map" viewBox="0 0 220 372" role="img" aria-label="Pressure map: pressure over each air cell"></svg></div>
+        <div class="card" id="pHot"></div>
+        <div class="card"><div class="h3" style="margin:0 0 7px">Position · mattress tilt</div><div class="seg3"><button data-act="tiltL" id="pTL">Tilt left</button><button data-act="flat" id="pTF">Flat</button><button data-act="tiltR" id="pTR">Tilt right</button></div></div>
+        <div class="acts3"><button data-act="skin">Skin checked</button><button data-act="pad">Pad changed</button></div>
+        <div class="mini" id="pMicro"></div>
+        <div class="h3">Recent</div>
+        <div class="card"><ol class="ev" id="pRecent"></ol></div>
+      </section>
+      <section class="scrn" id="sWard">
+        <div class="h3">My beds</div>
+        <button class="bed" data-tab="bed"><i class="dot" id="w12d"></i><div><b>Bed 12</b><span id="w12s">All zones under the limit</span></div></button>
+        <div id="wardOthers" style="display:flex;flex-direction:column;gap:9px"></div>
+        <div class="none">Other beds show sample data.</div>
+      </section>
+      <section class="scrn" id="sAlerts">
+        <div class="h3">Active</div>
+        <div id="pAlerts" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="scrn" id="sShift">
+        <div class="h3">Bed 12 this shift</div>
+        <div class="kg" id="pKpi"></div>
+        <div class="bh" style="align-items:center"><div class="h3">Handover log</div><button id="copy">Copy</button></div>
+        <div class="card"><ol class="ev" id="pLog"></ol></div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="App sections">
+      <button data-tab="ward">Ward</button><button data-tab="bed" class="on">Bed 12</button><button data-tab="alerts">Alerts<i id="badge"></i></button><button data-tab="shift">Shift</button>
+    </nav>
+  </div></div>
+</aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*__MODEL__*/
+
+/*__3D__*/
+
+/*__UI__*/
+/* ---------------- sound (bedside buzzer, off until you turn it on) ---------------- */
+let actx = null, soundOn = false, nextBeep = 0;
+function beep() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.frequency.value = 1046; o.type = 'square'; g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .16);
+  } catch (e) { }
+}
+function soundTick() { if (!soundOn || !S.alerts.some(a => a.sev === 'red') || realT < nextBeep) return; nextBeep = realT + 1.4; beep(); setTimeout(beep, 180); }
+$('sound').onclick = () => { soundOn = !soundOn; $('sound').textContent = soundOn ? 'Buzzer sound on' : 'Buzzer sound off'; $('sound').setAttribute('aria-pressed', soundOn); if (soundOn) beep(); };
+
+/* ---------------- controls ---------------- */
+function setBraden(b) { S.braden = b; $('braden').value = String(b); log('Braden ' + b + ' entered → bed acts above ' + thr() + ' mmHg', 'ok'); }
+$('braden').onchange = e => setBraden(+e.target.value);
+$('xray').onclick = () => setXray(!xray);
+$('explode').onclick = () => setExplode(explodeT < .5);
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+$('copy').onclick = async () => {
+  const txt = S.log.map((e, i) => (i + 1) + '. ' + e.m).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; } catch (err) { $('copy').textContent = 'Blocked'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
+};
+addEventListener('claude:export', e => e.detail.setRows('#pLog', S.log.slice().reverse().map(x => ({ Event: x.m }))));
+
+/* ---------------- boot ---------------- */
+function start(saved) {
+  S.braden = (saved && saved.braden) || 12;
+  freshState(); buildPhone(); buildSliders(); renderList(); init3D();
+  window.claude?.hot?.snapshot?.(() => ({ braden: S.braden }));
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); if (gl3) update3D(dt); updatePhone(); updateCtrl(); soundTick(); if (PL) $('cBar').style.width = Math.min(100, PL.t / SCEN[PL.i].steps[PL.k].d * 100) + '%'; requestAnimationFrame(frame); }
+  updatePhone(true); requestAnimationFrame(frame);
+  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KarvatAlert digital twin</title>
+<meta name="claude:search" content="An interactive 3D simulation of KarvatAlert, a smart air mattress that helps prevent bedsores. A patient figure rests on a quilted mattress with a honeycomb of 187 small air cells inside and a pressure-map sheet that reads every cell. When one spot such as an elbow, heel or the sacrum gets too much pressure, only the few cells under it soften and the ring around it firms up. Play recorded scenarios, such as sacrum pressure building up, pressure on one elbow, heels under pressure, two spots at once, a relief that is not enough and needs a tilt, a wet pad, a leak or a power cut, or drag sliders for pressure on each bedsore-prone spot and for skin humidity and temperature and watch the bed respond. A smartphone frame shows the nurse's companion app with a mattress map, alerts and a handover log. Concept simulation with illustrative values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1218);--ink:light-dark(#14110f,#eef1f4);--mute:light-dark(#59626d,#9ba6b2);--line:light-dark(#e2e6ea,#27303a);--card:light-dark(#f4f6f8,#151b23);--s1:light-dark(#e6ecf2,#16202b);--s2:light-dark(#fbfcfd,#0b0f14);--air:light-dark(#1769c9,#5aa9ff);--ok:light-dark(#21884a,#4cc27a);--warn:light-dark(#c98800,#f4b942);--bad:light-dark(#d23434,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--air);outline-offset:2px}
+button.on,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:22px;font-weight:700}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+#sound{margin-left:auto}
+</style>
+<header>
+  <h1>KarvatAlert</h1>
+  <span class="tag">Concept simulation · illustrative values</span>
+  <button id="sound" aria-pressed="false">Buzzer sound off</button>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) auto;min-height:0}
+#ctrl{overflow-y:auto;border-right:1px solid var(--line);padding:12px 14px 28px;display:flex;flex-direction:column;gap:12px}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:12px;padding:4px}
+.mtabs button{border:0;background:none;font-weight:600}
+.mtabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.pane{display:flex;flex-direction:column;gap:10px}.pane[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin:0}
+#playAll{background:var(--air);color:var(--bg);border-color:var(--air);font-weight:600}
+#scList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#scList button{width:100%;text-align:left;padding:9px 12px;min-height:56px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;border-radius:12px}
+#scList button i{grid-row:1/3;width:26px;height:26px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;color:var(--mute)}
+#scList button b{font-size:14px}#scList button span{font-size:13px;color:var(--mute);grid-column:2}
+#scList button.on{border-color:var(--air);background:color-mix(in srgb,var(--air) 9%,var(--bg));color:var(--ink)}
+#scList button.on i{background:var(--air);color:var(--bg)}
+.h{font-size:14px;font-weight:700;margin:4px 0 6px}
+.grp{display:flex;flex-direction:column;gap:4px}
+.sl{display:grid;grid-template-columns:7em minmax(0,1fr) 6.2em;gap:8px;align-items:center;font-size:14px}
+.sl label{font-weight:500}
+.sl input{width:100%;accent-color:var(--air);height:28px}
+.sl output{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;line-height:1.2}
+.sl output b{display:block;font-size:14px}
+.sl output small{color:var(--mute);white-space:nowrap;font-size:12px}
+.sl output .ok{color:var(--ok)}.sl output .warn{color:var(--warn)}.sl output .bad{color:var(--bad)}
+.evts{display:flex;flex-wrap:wrap;gap:6px}.evts button{min-height:38px;font-size:13px;padding:0 11px}
+#stage{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--s1),var(--s2) 78%);min-height:440px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:16px;padding:24px;text-align:center}
+#tools{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#tools>*{pointer-events:auto}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;min-height:36px;padding:0 11px;border-radius:9px}
+.seg button.on,.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font-size:13px;line-height:1.2;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:3px 7px;white-space:nowrap;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.lb b{font-weight:600}
+.lb.big{font-size:17px;font-weight:700;padding:7px 12px;border-width:2px}
+.lb.good{border-color:var(--ok)}.lb.badl{border-color:var(--bad)}.lb.info{border-color:var(--air)}
+#tip{position:absolute;pointer-events:none;font-size:13px;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 9px;max-width:260px;display:none;z-index:5}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute)}
+#cap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:0 10px 30px rgb(0 0 0/.18);display:none;z-index:3}
+#cap p{margin:0 0 10px;font-size:18px;line-height:1.35;font-weight:500}
+#cap .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cap .nav span{margin-right:auto;color:var(--mute);font-size:13px}
+#cap .bar{height:4px;border-radius:2px;background:var(--card);margin:-2px 0 10px;overflow:hidden}
+#cap .bar i{display:block;height:100%;width:0;background:var(--air)}
+#cNext{background:var(--air)!important;border-color:var(--air)!important;color:var(--bg)!important;font-weight:600}
+</style>
+<main>
+<aside id="ctrl" aria-label="Simulation controls">
+  <div class="mtabs" role="tablist">
+    <button data-mode="scen" class="on" role="tab">Scenarios</button>
+    <button data-mode="try" role="tab">Try it yourself</button>
+  </div>
+  <section class="pane" id="pScen">
+    <p class="note">Recorded situations: different pressure on different spots of the body, and how the bed responds.</p>
+    <button id="playAll">Play all scenarios</button>
+    <ol id="scList"></ol>
+  </section>
+  <section class="pane" id="pTry" hidden>
+    <p class="note">Drag a slider to put more weight on one spot. Weight is never lost: the rest of the body gets lighter. If a spot stays above this patient's limit, the bed softens only the few cells under it, firms up the ring around it, and the slider comes back down by itself. After a rest, the cells refill and everything returns to normal.</p>
+    <div class="grp"><div class="h">Pressure on each spot</div>
+    <div id="zSliders"></div>
+    <p class="note" id="wsum"></p></div>
+    <div class="grp"><div class="h">Skin microclimate</div>
+    <div id="mSliders"></div>
+    <div class="h" style="margin-top:12px">Events</div>
+    <div class="evts" id="evts">
+      <button data-ev="exit" aria-pressed="false">Leaves bed</button>
+      <button data-ev="leak" aria-pressed="false">Air leak</button>
+      <button data-ev="power" aria-pressed="false">Power cut</button>
+      <button data-ev="fault" aria-pressed="false">Sensor fault</button>
+      <button data-ev="stuck" aria-pressed="false">Pump stuck</button>
+    </div></div>
+    <button id="calm">Reset to a calm patient</button>
+    <p class="note">In the real bed the bed acts once pressure has lasted long enough for this patient's Braden score, and a relieved spot rests about 30 minutes. Here both take a few seconds so you can see them.</p>
+  </section>
+</aside>
+
+<section id="stage" aria-label="3D view of the bed">
+  <canvas id="gl"></canvas>
+  <div id="load">Loading the 3D bed…</div>
+  <div id="labels"></div>
+  <div id="tools">
+    <div class="seg" id="views" role="group" aria-label="Camera">
+      <button data-v="overview" class="on">Overview</button>
+      <button data-v="side">Side</button>
+      <button data-v="air">Air system</button>
+      <button data-v="heels">Heels</button>
+      <button data-v="foot">Foot end</button>
+      <button data-v="top">Top</button>
+    </div>
+    <div class="seg" role="group" aria-label="Layers">
+      <button id="xray" aria-pressed="false">X-ray</button>
+      <button id="explode" aria-pressed="false">Exploded</button>
+    </div>
+  </div>
+  <div id="tip"></div>
+  <div id="hint">Drag to turn the bed · scroll or pinch to zoom · hover any part</div>
+  <div id="cap" aria-live="polite">
+    <p id="cText"></p>
+    <div class="bar"><i id="cBar"></i></div>
+    <div class="nav"><span id="cStep"></span><button id="cBack">Back</button><button id="cPlay">Pause</button><button id="cClose">Close</button><button id="cNext">Next</button></div>
+  </div>
+</section>
+
+<style>
+#phoneCol{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 18px;border-left:1px solid var(--line);background:var(--bg)}
+#phoneCol .cap{margin:0;font-size:14px;font-weight:600;text-align:center}
+#phoneCol .cap small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.phone{height:min(780px,calc(100vh - 150px));min-height:560px;aspect-ratio:9/19;background:#0b0d10;border-radius:44px;padding:10px;box-shadow:0 18px 40px rgb(0 0 0/.25),inset 0 0 0 2px #2a2f36}
+.scr{position:relative;height:100%;border-radius:35px;overflow:hidden;background:#f3f5f8;color:#14181d;display:flex;flex-direction:column;font-size:14px;color-scheme:light}
+.scr button,.scr select{color:#14181d;background:#fff;border-color:#dfe3e8;min-height:38px;font-size:13px;padding:0 10px}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.sb .nt{width:84px;height:22px;background:#0b0d10;border-radius:12px}
+.sbi{display:flex;gap:5px;align-items:center}.sbi i{display:inline-block;width:20px;height:10px;border:1.5px solid #14181d;border-radius:3px;position:relative}.sbi i::after{content:"";position:absolute;inset:1px;right:5px;background:#14181d;border-radius:1px}
+.appbar{display:flex;align-items:baseline;justify-content:space-between;padding:6px 16px 8px}
+.appbar b{font-size:18px}.appbar span{font-size:13px;color:#5c6672}
+.pbody{flex:1;overflow-y:auto;padding:0 12px 12px}
+.scrn{display:none;flex-direction:column;gap:9px}.scrn.on{display:flex}
+.card{background:#fff;border-radius:16px;padding:11px 12px;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bt{font-size:22px;font-weight:700;line-height:1.1}
+.bs{font-size:12px;color:#5c6672;margin-top:3px}
+.bs select{min-height:30px;padding:0 4px}
+#map{max-height:350px;width:auto;margin:0 auto;display:block}
+.hs{display:grid;grid-template-columns:8px minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:5px 0;font-size:13px;border-top:1px solid #eef0f3}.hs:nth-child(2){border-top:0}
+.hs i{width:8px;height:8px;border-radius:50%;background:#1769c9;display:inline-block}.hs span{grid-column:2;color:#5c6672;font-variant-numeric:tabular-nums}
+#map text{font-family:Inter,system-ui,sans-serif}
+.pill{font-size:12px;background:#eef1f5;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.stat{border-radius:12px;padding:8px 11px;font-weight:600;font-size:14px;background:#e3f4ea;color:#155c32}
+.stat.blue{background:#e3eefb;color:#0f4f99}.stat.amber{background:#fcf0d4;color:#7a5200}.stat.red{background:#fde2e2;color:#9e1f1f}
+.acts3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.acts3 button{padding:0 4px;font-weight:600}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef1f5;border-radius:12px;padding:3px}
+.seg3 button{border:0;background:none;font-weight:600;min-height:36px}
+.seg3 button.on{background:#1769c9;color:#fff}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini div{background:#fff;border-radius:12px;padding:7px 10px;font-size:12px;color:#5c6672}
+.mini b{display:block;font-size:15px;color:#14181d;font-variant-numeric:tabular-nums}
+.mini .w{background:#fcf0d4}
+.ev{list-style:none;margin:0;padding:0;font-size:13px}
+.ev li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid #eef0f3;align-items:baseline}
+.ev li:first-child{border-top:0}
+.ev i{width:8px;height:8px;border-radius:50%;background:#9aa3ad;display:inline-block}
+.ev i.red{background:#d93b3b}.ev i.amber{background:#e0a100}.ev i.ok{background:#2fa75f}.ev i.air{background:#1769c9}
+.h3{font-size:13px;font-weight:600;color:#5c6672;margin:2px 2px 0}
+.al{border-radius:14px;padding:10px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0c35a}
+.al.red{box-shadow:inset 0 0 0 1.5px #e46262}
+.al .t{font-weight:700;font-size:14px}.al .d{font-size:13px;color:#5c6672;margin-top:2px}
+.al .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.al .a button{font-weight:600}
+.none{font-size:13px;color:#5c6672;padding:6px 2px}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kg div{background:#fff;border-radius:12px;padding:9px 10px}
+.kg b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kg span{font-size:12px;color:#5c6672}
+.bed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;border:0;text-align:left;min-height:56px;width:100%}
+.bed .dot{width:12px;height:12px;border-radius:50%;background:#2fa75f}
+.bed .dot.amber{background:#e0a100}.bed .dot.red{background:#d93b3b}.bed .dot.blue{background:#1769c9}
+.bed b{font-size:15px}.bed span{display:block;font-size:12px;color:#5c6672}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e6e9ee;padding:4px 6px 14px}
+.tabs button{border:0;background:none;min-height:46px;font-size:12px;font-weight:600;color:#6b7480;position:relative;border-radius:10px}
+.tabs button.on{color:#1769c9;background:#eef4fc}
+.tabs i{position:absolute;top:4px;right:10px;min-width:18px;height:18px;border-radius:9px;background:#d93b3b;color:#fff;font-style:normal;font-size:11px;line-height:18px;padding:0 4px;display:none}
+.push{position:absolute;left:10px;right:10px;top:-130px;background:rgb(255 255 255/.97);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgb(0 0 0/.25);z-index:5;transition:top .35s ease;cursor:pointer}
+.push.on{top:44px}
+.push .w{display:flex;justify-content:space-between;font-size:12px;color:#5c6672}
+.push b{display:block;font-size:14px;margin-top:2px}.push span{font-size:13px;color:#3b434c}
+@media(max-width:1279px){html,body{height:auto}body{display:block}main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}#stage{min-height:620px;grid-column:1;grid-row:1}#phoneCol{grid-column:2;grid-row:1}#ctrl{grid-column:1/-1;grid-row:2;border-right:0;border-top:1px solid var(--line)}#scList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}#pTry{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px 28px}#pTry>.note,#pTry>#calm{grid-column:1/-1}#pTry[hidden]{display:none}}
+@media(max-width:980px){main{display:flex;flex-direction:column}#stage{height:64vh;min-height:440px;order:1}#ctrl{order:2;display:flex}#phoneCol{order:3;border-left:0;border-top:1px solid var(--line);padding:18px 12px 28px}.phone{height:720px;min-height:0;max-width:calc(100vw - 24px)}}
+</style>
+<aside id="phoneCol" aria-label="Nurse companion app">
+  <p class="cap">On the nurse's smartphone<small>KarvatAlert companion app</small></p>
+  <div class="phone"><div class="scr">
+    <div class="sb"><span>02:10</span><span class="nt"></span><span class="sbi">4G <i></i></span></div>
+    <div class="push" id="push"></div>
+    <div class="appbar"><b>KarvatAlert</b><span>Ward 4 · Night</span></div>
+    <div class="pbody" id="pbody">
+      <section class="scrn on" id="sBed">
+        <div class="card">
+          <div class="bh"><div><div class="bt">Bed 12</div>
+            <div class="bs">65 kg · <label for="braden">Braden</label> <select id="braden"></select></div><div class="bs">Bed acts above <b id="limit">30</b> mmHg</div></div>
+            <span class="pill" id="pPos">On back</span></div>
+        </div>
+        <div class="stat" id="pStat">All zones under the limit</div>
+        <div class="card" style="padding:8px 6px 4px"><svg id="map" viewBox="0 0 220 372" role="img" aria-label="Pressure map: pressure over each air cell"></svg></div>
+        <div class="card" id="pHot"></div>
+        <div class="card"><div class="h3" style="margin:0 0 7px">Position · mattress tilt</div><div class="seg3"><button data-act="tiltL" id="pTL">Tilt left</button><button data-act="flat" id="pTF">Flat</button><button data-act="tiltR" id="pTR">Tilt right</button></div></div>
+        <div class="acts3"><button data-act="skin">Skin checked</button><button data-act="pad">Pad changed</button></div>
+        <div class="mini" id="pMicro"></div>
+        <div class="h3">Recent</div>
+        <div class="card"><ol class="ev" id="pRecent"></ol></div>
+      </section>
+      <section class="scrn" id="sWard">
+        <div class="h3">My beds</div>
+        <button class="bed" data-tab="bed"><i class="dot" id="w12d"></i><div><b>Bed 12</b><span id="w12s">All zones under the limit</span></div></button>
+        <div id="wardOthers" style="display:flex;flex-direction:column;gap:9px"></div>
+        <div class="none">Other beds show sample data.</div>
+      </section>
+      <section class="scrn" id="sAlerts">
+        <div class="h3">Active</div>
+        <div id="pAlerts" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="scrn" id="sShift">
+        <div class="h3">Bed 12 this shift</div>
+        <div class="kg" id="pKpi"></div>
+        <div class="bh" style="align-items:center"><div class="h3">Handover log</div><button id="copy">Copy</button></div>
+        <div class="card"><ol class="ev" id="pLog"></ol></div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="App sections">
+      <button data-tab="ward">Ward</button><button data-tab="bed" class="on">Bed 12</button><button data-tab="alerts">Alerts<i id="badge"></i></button><button data-tab="shift">Shift</button>
+    </nav>
+  </div></div>
+</aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- the mattress: a honeycomb of small air cells inside a quilted cover ---------------- */
+// x runs head (-1) to foot (+1), z runs across; the patient's left is -z.
+const HEX = .10;                          // cell size across the flats (m)
+const HR = HEX / Math.sqrt(3);            // centre to corner
+const ROWDX = HR * 1.5, NROW = 22;
+const C30 = Math.cos(Math.PI / 6);
+const hexD = (dx, dz) => Math.max(Math.abs(dz), Math.abs(dx * C30 + dz * .5), Math.abs(dx * C30 - dz * .5));
+const CELLS = [], ROWSTART = [];
+for (let r = 0; r < NROW; r++) {
+  const x = (r - (NROW - 1) / 2) * ROWDX, n = r % 2 ? 8 : 9; ROWSTART.push(CELLS.length);
+  for (let k = 0; k < n; k++) CELLS.push({ x, z: (k - (n - 1) / 2) * HEX, r, k });
+}
+const N = CELLS.length;
+CELLS.forEach((c, i) => { c.nb = []; CELLS.forEach((d, j) => { if (i !== j && Math.hypot(c.x - d.x, c.z - d.z) < HEX * 1.05) c.nb.push(j); }); });
+function cellAt(x, z) {
+  const r0 = Math.round(x / ROWDX + (NROW - 1) / 2); let best = -1, bd = 1e9;
+  for (let r = r0 - 1; r <= r0 + 1; r++) {
+    if (r < 0 || r >= NROW) continue;
+    const n = r % 2 ? 8 : 9, k0 = Math.round(z / HEX + (n - 1) / 2);
+    for (let k = k0 - 1; k <= k0 + 1; k++) { if (k < 0 || k >= n) continue; const i = ROWSTART[r] + k, c = CELLS[i], d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < bd) { bd = d; best = i; } }
+  }
+  return best;
+}
+
+/* ---------------- where the body presses (supine) ----------------
+   share = part of the body weight resting there; base = pressure for this patient lying calm (mmHg);
+   rp = how wide the pressure peak is, rs = how wide the body part spreads its weight when a cell under it softens */
+const SITES = [
+  { id: 'head', n: 'Back of head',        s: 'Head',       x: -.86, z: 0,     rp: .05,  rs: .09,  share: .08,  base: 16, sl: 1, side: 0,  fix: 'head' },
+  { id: 'scL',  n: 'Left shoulder blade',  s: 'L shoulder', x: -.50, z: -.09,  rp: .07,  rs: .11,  share: .09,  base: 20, sl: 1, side: -1, fix: 'tilt' },
+  { id: 'scR',  n: 'Right shoulder blade', s: 'R shoulder', x: -.50, z: .09,   rp: .07,  rs: .11,  share: .09,  base: 20, sl: 1, side: 1,  fix: 'tilt' },
+  { id: 'back', n: 'Mid back',             s: 'Mid back',   x: -.36, z: 0,     rp: .08,  rs: .12,  share: .07,  base: 12, sl: 0, side: 0,  fix: 'tilt' },
+  { id: 'sac',  n: 'Sacrum',               s: 'Sacrum',     x: -.14, z: 0,     rp: .06,  rs: .11,  share: .17,  base: 26, sl: 1, side: 0,  fix: 'tilt', pelvis: 1 },
+  { id: 'buL',  n: 'Left buttock',         s: 'L buttock',  x: -.01, z: -.085, rp: .07,  rs: .11,  share: .10,  base: 20, sl: 1, side: -1, fix: 'tilt', pelvis: 1 },
+  { id: 'buR',  n: 'Right buttock',        s: 'R buttock',  x: -.01, z: .085,  rp: .07,  rs: .11,  share: .10,  base: 20, sl: 1, side: 1,  fix: 'tilt', pelvis: 1 },
+  { id: 'elL',  n: 'Left elbow',           s: 'L elbow',    x: -.29, z: -.225, rp: .035, rs: .085, share: .02,  base: 18, sl: 1, side: -1, fix: 'arm' },
+  { id: 'elR',  n: 'Right elbow',          s: 'R elbow',    x: -.29, z: .225,  rp: .035, rs: .085, share: .02,  base: 18, sl: 1, side: 1,  fix: 'arm' },
+  { id: 'haL',  n: 'Left forearm',         s: 'L forearm',  x: -.04, z: -.232, rp: .05,  rs: .09,  share: .02,  base: 10, sl: 0, side: -1, fix: 'arm' },
+  { id: 'haR',  n: 'Right forearm',        s: 'R forearm',  x: -.04, z: .232,  rp: .05,  rs: .09,  share: .02,  base: 10, sl: 0, side: 1,  fix: 'arm' },
+  { id: 'thL',  n: 'Left thigh',           s: 'L thigh',    x: .24,  z: -.095, rp: .08,  rs: .12,  share: .05,  base: 14, sl: 0, side: -1, fix: 'legs' },
+  { id: 'thR',  n: 'Right thigh',          s: 'R thigh',    x: .24,  z: .095,  rp: .08,  rs: .12,  share: .05,  base: 14, sl: 0, side: 1,  fix: 'legs' },
+  { id: 'caL',  n: 'Left calf',            s: 'L calf',     x: .56,  z: -.1,   rp: .07,  rs: .11,  share: .04,  base: 12, sl: 1, side: -1, fix: 'legs' },
+  { id: 'caR',  n: 'Right calf',           s: 'R calf',     x: .56,  z: .1,    rp: .07,  rs: .11,  share: .04,  base: 12, sl: 1, side: 1,  fix: 'legs' },
+  { id: 'heL',  n: 'Left heel',            s: 'L heel',     x: .80,  z: -.1,   rp: .035, rs: .085, share: .025, base: 22, sl: 1, side: -1, fix: 'legs' },
+  { id: 'heR',  n: 'Right heel',           s: 'R heel',     x: .80,  z: .1,    rp: .035, rs: .085, share: .025, base: 22, sl: 1, side: 1,  fix: 'legs' }
+];
+{ const t = SITES.reduce((a, s) => a + s.share, 0); SITES.forEach(s => { s.share /= t; }); }
+const SI = {}; SITES.forEach((s, i) => { SI[s.id] = i; });
+const ZSAC = SI.sac, NS = SITES.length;
+SITES.forEach(s => {
+  s.k = []; let gs = 0;
+  CELLS.forEach((c, i) => {
+    const de = Math.max(0, Math.hypot(c.x - s.x, c.z - s.z) - .04);
+    const g = Math.exp(-((de / s.rs) ** 2)), ph = Math.exp(-((de / s.rp) ** 2));
+    if (g > .01 || ph > .01) { s.k.push({ c: i, g, ph }); gs += g; }
+  });
+  s.k.forEach(e => { e.g /= gs; });
+  s.core = s.k.filter(e => e.ph >= .6).map(e => e.c);
+  if (!s.core.length) s.core = [cellAt(s.x, s.z)];
+});
+
+/* ---------------- valve groups (Option B): the sheet reads every cell, valves drive small groups ----------------
+   one valve per cell under the head, elbows and heels; one per pair under the sacrum, buttocks and shoulder blades;
+   up to four neighbouring cells per valve everywhere else */
+const dS = (c, id) => Math.hypot(c.x - SITES[SI[id]].x, c.z - SITES[SI[id]].z);
+const ONE = [['head', .07], ['elL', .085], ['elR', .085], ['heL', .088], ['heR', .088]];
+const TWO = [['sac', .16], ['buL', .09], ['buR', .09], ['scL', .12], ['scR', .12]];
+const GRP = [], gOf = new Array(N).fill(-1);
+const mkG = cells => { cells.forEach(i => { gOf[i] = GRP.length; }); GRP.push({ cells }); };
+CELLS.forEach((c, i) => { if (ONE.some(([id, r]) => dS(c, id) < r)) mkG([i]); });
+const inTwo = c => TWO.some(([id, r]) => dS(c, id) < r);
+CELLS.forEach((c, i) => {
+  if (gOf[i] >= 0 || !inTwo(c)) return;
+  const j = c.nb.filter(j => gOf[j] < 0 && inTwo(CELLS[j])).sort((a, b) => (CELLS[a].r - CELLS[b].r) || (CELLS[a].k - CELLS[b].k))[0];
+  mkG(j === undefined ? [i] : [i, j]);
+});
+CELLS.forEach((c, i) => {
+  if (gOf[i] >= 0) return;
+  const g = [i];
+  while (g.length < 4) {
+    const cx = g.reduce((a, j) => a + CELLS[j].x, 0) / g.length, cz = g.reduce((a, j) => a + CELLS[j].z, 0) / g.length;
+    const cand = [...new Set(g.flatMap(j => CELLS[j].nb))].filter(j => gOf[j] < 0 && !g.includes(j) && j > i);
+    if (!cand.length) break;
+    cand.sort((a, b) => Math.hypot(CELLS[a].x - cx, CELLS[a].z - cz) - Math.hypot(CELLS[b].x - cx, CELLS[b].z - cz));
+    g.push(cand[0]);
+  }
+  mkG(g);
+});
+// a lone cell left over away from the bony spots joins a neighbouring small group
+GRP.forEach((G, gi) => {
+  if (G.cells.length !== 1 || G.gone) return;
+  const c = CELLS[G.cells[0]]; if (ONE.some(([id, r]) => dS(c, id) < r) || inTwo(c)) return;
+  const to = [...new Set(c.nb.map(j => gOf[j]))].filter(h => h !== gi && !GRP[h].gone && GRP[h].cells.length < 4 && !GRP[h].cells.some(j => inTwo(CELLS[j]) || ONE.some(([id, r]) => dS(CELLS[j], id) < r)))
+    .sort((a, b) => GRP[a].cells.length - GRP[b].cells.length)[0];
+  if (to === undefined) return;
+  GRP[to].cells.push(G.cells[0]); G.gone = true;
+});
+{ const keep = GRP.filter(G => !G.gone); GRP.length = 0; keep.forEach(G => { G.cells.forEach(i => { gOf[i] = GRP.length; }); GRP.push(G); }); }
+const NG = GRP.length;
+GRP.forEach((G, gi) => {
+  G.n = G.cells.length;
+  G.x = G.cells.reduce((a, i) => a + CELLS[i].x, 0) / G.n; G.z = G.cells.reduce((a, i) => a + CELLS[i].z, 0) / G.n;
+  G.nb = [...new Set(G.cells.flatMap(i => CELLS[i].nb.map(j => gOf[j])))].filter(h => h !== gi);
+  G.head = G.x < -.72;
+});
+CELLS.forEach((c, i) => { c.g = gOf[i]; });
+
+/* ---------------- weight, contact area and pressure ----------------
+   The patient's weight never changes. Each body part rests on the cells under it. A cell that is softer than its
+   neighbours pushes back less, so it carries less of that part's weight and the cells around it carry more. */
+const MMHG = 133.322, WEIGHT_N = 65 * 9.81;
+const CALM_SHARE = SITES.map(s => s.share);
+const BASE = 18, MAXP = 45;
+const PLAT = .55, FOAM = .03, CH = .14, COVER = .008;
+const RELIEF_REL = .7, HEAD_REL = .8, LIFT_REL = 1.12, TILT_UP = 1.35, TILT_DOWN = .4, ROLL = 1.85;
+const cellH = f => CH * (.3 + .7 * clamp(f, 0, 1.4));
+const thrOf = b => b <= 12 ? 30 : b <= 14 ? 32 : b <= 18 ? 34 : 36;   // example rule: higher risk, lower limit
+const thr = () => thrOf(S.braden);
+const BASE_MC = { rh: 52, heelRh: 47, temp: 33.2, heelTemp: 31.6 };
+const kOfRel = rel => clamp(1 + (rel - 1) * 1.8, .1, 1.45);   // how firmly a cell pushes back at this fill (1 = normal)
+function solveP(L, A, kOf, sink) {
+  const p = new Float32Array(N), w = new Float32Array(N), kc = new Float32Array(N);
+  for (let i = 0; i < N; i++) kc[i] = kOf(gOf[i]);
+  SITES.forEach((s, f) => {
+    const sk = sink && s.pelvis, kk = c => sk ? 1 - (1 - kc[c]) * .12 : kc[c];   // a sinking pelvis goes down with its cells
+    let K = 0; s.k.forEach(e => { K += e.g * kk(e.c); });
+    const pf = L[f] / A[f] / MMHG;
+    s.k.forEach(e => {
+      const k = kk(e.c), rel = k / Math.max(K, 1e-6), area = k < 1 ? 1 + (sk ? .04 : .35) * (1 - k) : 1;
+      const v = pf * e.ph * rel / area; p[e.c] += v * v; w[e.c] += L[f] * e.g * rel;
+    });
+  });
+  for (let i = 0; i < N; i++) p[i] = Math.sqrt(p[i]);   // overlapping body parts: root-sum-square, not a plain sum
+  return { p, w };
+}
+// contact areas, sized so a calm patient gives the base readings above
+const AREA = SITES.map(s => s.share * WEIGHT_N / (s.base * MMHG));
+{
+  const L = SITES.map(s => s.share * WEIGHT_N), A0 = AREA.slice();
+  for (let it = 0; it < 60; it++) {
+    const { p } = solveP(L, AREA, () => 1, false);
+    SITES.forEach((s, f) => { const r = Math.max(...s.core.map(c => p[c])); AREA[f] = clamp(AREA[f] * Math.pow(r / s.base, .7), A0[f] * .3, A0[f] * 20); });
+  }
+}
+// a tilted mattress: weight moves to the down side, and the sacrum's load rolls onto the lower buttock
+function siteLoads(P, a, ds) {
+  const L = P.map(v => v * S.presence), A = AREA.slice();
+  if (a > 0) {
+    const tot = L.reduce((x, y) => x + y, 0);
+    SITES.forEach((s, f) => { if (s.side === ds) { L[f] *= 1 + .45 * a; A[f] *= 1 + .45 * a; } else if (s.side === -ds) L[f] *= 1 - .45 * a; });
+    const bu = SI[ds < 0 ? 'buL' : 'buR'], mv = L[ZSAC] * .5 * a; L[ZSAC] -= mv; L[bu] += mv; A[bu] *= 1 + .8 * a;
+    const t2 = L.reduce((x, y) => x + y, 0); if (t2 > 0) L.forEach((v, f) => { L[f] = v * tot / t2; });
+  }
+  return { L, A };
+}
+const relNow = gi => { const g = S.g[gi]; return g.f / Math.max(.05, g.base); };
+function computeOut(ov) {   // ov: Map(group → planned fill) to predict; without it, the bed as it is now
+  const a = clamp(Math.abs(S.bedTilt) / 15, 0, 1), ds = S.bedTilt > 0 ? -1 : 1;
+  const { L, A } = siteLoads(S.P, a, ds);
+  const r = solveP(L, A, gi => kOfRel(ov && ov.has(gi) ? ov.get(gi) : relNow(gi)), S.sink);
+  r.L = L; return r;
+}
+const coreMax = (p, f) => { let m = 0; for (const c of SITES[f].core) m = Math.max(m, p[c]); return m; };
+
+/* ---------------- state ---------------- */
+const S = { braden: 12 };
+let realT = 0, logDirty = true, alertsDirty = true;
+const REST_DEMO = 7;   // seconds here; about 30 minutes in the real bed
+const LEAKG = gOf[cellAt(SITES[SI.thR].x, SITES[SI.thR].z)];
+const STUCKG = gOf[cellAt(SITES[SI.scL].x, SITES[SI.scL].z)];
+const FAULTC = CELLS.map((c, i) => i).filter(i => dS(CELLS[i], 'caL') < .1);
+function freshState() {
+  Object.assign(S, {
+    P: CALM_SHARE.map(s => s * WEIGHT_N), push: [], drag: -1,
+    presence: 1, presenceT: 1, occupied: true,
+    tilt: 0, bedTilt: 0, selfRoll: 0, tiltDir: 0, tiltPending: false, sink: false,
+    mains: true, battery: 100, stuck: -1,
+    mc: Object.assign({}, BASE_MC), mcT: Object.assign({}, BASE_MC), ack: {},
+    alerts: [], kpi: { eased: 0, alerts: 0, tilts: 0, skin: 0, pads: 0, repos: 0 },
+    nurse: 0, nurseUntil: 0, nurseReach: 0, flash: null, lastBusy: 0,
+    g: GRP.map(() => ({ f: 1, base: 1, rel: 1, target: 1, cmd: false, state: 'normal', job: 0, leak: 0, topups: 0, hot: 0, cool: 0, tries: 0, blocked: false, max: 0, pressure: BASE })),
+    fault: new Uint8Array(N), faultT: 0, garbage: new Float32Array(N), gT: -1,
+    out: new Float32Array(N), site: SITES.map(s => s.base), loadN: CALM_SHARE.map(s => s * WEIGHT_N), cellW: new Float32Array(N),
+    jobs: [], jobId: 0, tiltSrc: null, reposSrc: null, manualSrc: null,
+    log: [{ c: 'air', m: 'Bed set up: all ' + N + ' cells filled to the same pressure, pressure-map sheet zeroed' }, { c: 'ok', m: 'Patient on bed. Braden ' + S.braden + ' entered → limit ' + thrOf(S.braden) + ' mmHg' }]
+  });
+  readOut();
+  logDirty = alertsDirty = true;
+}
+function log(m, c = 'info') { S.log.push({ c, m }); if (S.log.length > 300) S.log.shift(); logDirty = true; }
+function raise(id, sev, title, detail, acts) {
+  if (S.alerts.some(a => a.id === id)) return;
+  S.alerts.push({ id, sev, title, detail, acts: acts || [] });
+  if (sev === 'red') S.kpi.alerts++;
+  log(title, sev === 'red' ? 'red' : 'amber');
+  alertsDirty = true; pushNote(title, detail);
+}
+function clearAlert(id) { const n = S.alerts.length; S.alerts = S.alerts.filter(a => a.id !== id); if (n !== S.alerts.length) alertsDirty = true; }
+const has = id => S.alerts.some(a => a.id === id);
+
+// measured readings: the pressure-map sheet over every cell
+function readOut() {
+  const r = computeOut();
+  S.loadN = r.L; S.cellW = r.w;
+  const live = S.presence > .5;
+  if (Math.floor(realT * 3) !== S.gT) { S.gT = Math.floor(realT * 3); for (let i = 0; i < N; i++) S.garbage[i] = ((Math.sin((S.gT + i * 7.3) * 12.9898) * 43758.5453) % 1) * 110 - 30; }
+  for (let i = 0; i < N; i++) {
+    if (S.fault[i]) { S.out[i] = NaN; continue; }
+    S.out[i] = Math.max(0, r.p[i] + (live && r.p[i] > .5 ? Math.sin(realT * 1.7 + i * 3.1) * .2 + Math.sin(realT * .63 + i * 1.3) * .15 : 0));
+  }
+  SITES.forEach((s, f) => { let m = 0, bad = false; for (const c of s.core) { if (isNaN(S.out[c])) bad = true; else m = Math.max(m, S.out[c]); } S.site[f] = bad ? NaN : m; });
+  S.g.forEach((g, gi) => {
+    let m = 0, bad = false; for (const c of GRP[gi].cells) { if (isNaN(S.out[c])) bad = true; else m = Math.max(m, S.out[c]); }
+    g.max = bad ? NaN : m; g.pressure = BASE * Math.pow(Math.max(g.f, 0), 1.6) + (bad ? 0 : m * .3);
+  });
+}
+// change the posture so that spot f reads v mmHg; the weight comes from (or goes to) every other part of the body
+function setSitePressure(f, v) {
+  for (let it = 0; it < 8; it++) {
+    const cur = coreMax(computeOut().p, f), e = v - cur;
+    if (Math.abs(e) < .15) break;
+    const gain = S.P[f] > 1 && cur > .5 ? S.P[f] / cur : AREA[f] * MMHG;
+    const tot = S.P.reduce((a, x, j) => j === f ? a : a + x, 0);
+    const dP = clamp(e * gain, -S.P[f], tot * .9);
+    S.P[f] += dP; S.P.forEach((x, j) => { if (j !== f) S.P[j] -= dP * x / Math.max(tot, 1e-6); });
+  }
+}
+function settleToCalm(dt, tau) { const k = 1 - Math.exp(-dt / tau); S.P.forEach((v, f) => { S.P[f] = v + (CALM_SHARE[f] * WEIGHT_N - v) * k; }); }
+const NODE_SITE = { occiput: () => 'head', scapula: z => z < 0 ? 'scL' : 'scR', back: () => 'back', sacrum: () => 'sac', buttock: z => z < 0 ? 'buL' : 'buR', thigh: z => z < 0 ? 'thL' : 'thR', calf: z => z < 0 ? 'caL' : 'caR', heel: z => z < 0 ? 'heL' : 'heR' };
+const dentScale = (nd, z) => { const f = SI[NODE_SITE[nd.k](z)], v = S.site[f]; return clamp((isNaN(v) ? SITES[f].base : v) / SITES[f].base, .25, 1.8); };
+
+/* ---------------- the bed's rules: one hotspot at a time, each with its own ring (all from measured pressures) ---------------- */
+function setRel(gi, rel, state, job) { const g = S.g[gi]; g.rel = rel; g.state = state; g.job = job || 0; g.target = g.base * rel; g.cmd = true; }
+function setBase(gi, base) { const g = S.g[gi]; g.base = base; g.target = base * g.rel; g.cmd = true; }
+const free = gi => { const g = S.g[gi]; return !g.job && g.state === 'normal' && !isNaN(g.max) && S.stuck !== gi; };
+const nC = gs => gs.reduce((a, h) => a + GRP[h].n, 0);
+const cellsTxt = n => n + (n === 1 ? ' cell' : ' cells');
+const valvesTxt = n => n + (n === 1 ? ' valve' : ' valves');
+function siteAtCell(c) {   // the body part pressing hardest on this cell
+  let best = SI.back, bv = -1;
+  SITES.forEach((s, f) => { const e = s.k.find(e => e.c === c); if (e) { const v = e.ph * S.loadN[f] / AREA[f]; if (v > bv) { bv = v; best = f; } } });
+  return best;
+}
+function hottest(gs) { let bc = GRP[gs[0]].cells[0], bv = -1; gs.forEach(h => GRP[h].cells.forEach(c => { if (S.out[c] > bv) { bv = S.out[c]; bc = c; } })); return { c: bc, v: bv }; }
+const jobMax = J => Math.max(0, ...J.hot.map(h => S.g[h].max).filter(v => !isNaN(v)));
+const ringMax = J => Math.max(0, ...J.ring.map(h => S.g[h].max).filter(v => !isNaN(v)));
+const jobOf = f => S.jobs.find(J => SITES[f].core.some(c => J.hot.includes(gOf[c])));
+function planJob(hot) {
+  const T = thr(), hc = hottest(hot), f = siteAtCell(hc.c), s = SITES[f];
+  const rel = s.id === 'head' ? HEAD_REL : RELIEF_REL;
+  // 1. the ring of cell groups around the hotspot; predict the weight they would take, drop any that would reach their own limit
+  //    a neighbour that is already close to the limit is part of the hotspot: it is softened too
+  hot = hot.slice();
+  const ringOf = () => [...new Set(hot.flatMap(h => GRP[h].nb))].filter(h => !hot.includes(h) && free(h));
+  let ring = ringOf();
+  for (let pass = 0; pass < 5; pass++) {
+    const ov = new Map(); hot.forEach(h => ov.set(h, rel)); ring.forEach(h => ov.set(h, LIFT_REL));
+    const p = computeOut(ov).p, bad = ring.filter(h => GRP[h].cells.some(c => p[c] >= T - .5));
+    if (!bad.length) break;
+    const join = bad.filter(h => S.g[h].max >= T * .85 && hot.length < 6);
+    if (join.length) { hot.push(...join); ring = ringOf(); } else ring = ring.filter(h => !bad.includes(h));
+  }
+  if (!ring.length) { escalate(f, hot, 'The cells around it are already near their own limit, so there is nowhere to move the weight.'); return; }
+  // 2. soften only the hotspot's cells, firm up the ring a little
+  const id = ++S.jobId;
+  hot.forEach(h => setRel(h, rel, 'soft', id)); ring.forEach(h => setRel(h, LIFT_REL, 'firm', id));
+  S.jobs.push({ id, f, hot, ring, mode: 'relief', settle: 0, rest: 0, nbHot: 0, before: hc.v });
+  log(s.n + ' at ' + Math.round(hc.v) + ' mmHg → softening the ' + cellsTxt(nC(hot)) + ' under it (' + valvesTxt(hot.length) + '), firming the ' + nC(ring) + ' around it', 'air');
+  S.lastBusy = realT;
+}
+function refillJob(J) { J.hot.concat(J.ring).forEach(h => { if (S.g[h].job === J.id) setRel(h, 1, 'refill', J.id); }); J.mode = 'refill'; J.settle = 0; }
+function dropJob(J, refill) {
+  J.hot.concat(J.ring).forEach(h => { const g = S.g[h]; if (g.job !== J.id) return; if (refill && g.rel !== 1) setRel(h, 1, 'refill', 0); else { g.job = 0; if (g.state === 'refill' && !g.cmd) g.state = 'normal'; } });
+  S.jobs = S.jobs.filter(x => x !== J);
+}
+function escalate(f, gs, why) {
+  const s = SITES[f], T = thr();
+  gs.forEach(h => { S.g[h].blocked = true; });
+  if (s.fix === 'tilt') { S.tiltSrc = gs.slice(); raise('tilt', 'red', s.n + ' still above ' + T + ' mmHg', why + ' Tilt the patient, then check the skin.', TILT_ACTS); }
+  else { S.reposSrc = gs.slice(); raise('repos', 'red', s.n + ' still above ' + T + ' mmHg', why + ' ' + FIXTXT[s.fix], [['Repositioned', 'repos']]); }
+}
+const FIXTXT = { arm: 'Move the arm so the elbow is free, then check the skin.', legs: 'Reposition the legs, then check the heels.', head: 'Reposition the head, then check the skin.' };
+function jobRules(dt) {
+  const T = thr();
+  S.g.forEach((g, gi) => {
+    if (S.presence < .9 || isNaN(g.max) || S.tiltPending) { g.hot = 0; return; }
+    g.cool = g.max < T - 3 ? g.cool + dt : 0;
+    if (g.cool > 1 && g.blocked) { g.blocked = false; g.tries = 0; }
+    g.hot = free(gi) && g.max > T ? g.hot + dt : 0;
+  });
+  const cooled = src => src && src.every(h => S.g[h].cool > 1);
+  if (has('tilt') && cooled(S.tiltSrc)) clearAlert('tilt');
+  if (has('repos') && cooled(S.reposSrc)) clearAlert('repos');
+  if (has('manual') && cooled(S.manualSrc)) clearAlert('manual');
+  if (S.presence >= .9 && !S.tiltPending) {
+    const ready = S.g.map((g, gi) => gi).filter(gi => S.g[gi].hot > 1.6 && !S.g[gi].blocked);
+    if (ready.length && !S.mains) { S.manualSrc = ready; const f = siteAtCell(hottest(ready).c); raise('manual', 'red', SITES[f].n + ' pressure high, bed on battery', 'The pump is off, so reposition the patient by hand.', [['Repositioned', 'manual']]); }
+    else if (ready.length) {
+      const seen = new Set();
+      ready.forEach(g0 => {
+        if (seen.has(g0) || !free(g0)) return;
+        const comp = [], st = [g0]; seen.add(g0);
+        while (st.length) { const h = st.pop(); comp.push(h); GRP[h].nb.forEach(n => { if (!seen.has(n) && free(n) && S.g[n].max > T && !S.g[n].blocked) { seen.add(n); st.push(n); } }); }
+        planJob(comp);
+      });
+    }
+  }
+  S.jobs.slice().forEach(J => {
+    const s = SITES[J.f], p = jobMax(J), settled = J.hot.concat(J.ring).every(h => !S.g[h].cmd);
+    if (J.mode === 'relief') {
+      if (settled) J.settle += dt;
+      if (J.settle > 1.2) {
+        const b = Math.round(J.before);
+        if (p < T) {
+          S.flash = { f: J.f, text: s.n + ' ' + b + ' → ' + Math.round(p) + ' mmHg ✓', cls: 'good', until: realT + 3.6 };
+          S.kpi.eased++;
+          log(s.n + ' down from ' + b + ' to ' + Math.round(p) + ' mmHg ✓ The ring around it is at ' + Math.round(ringMax(J)) + ' mmHg. Resting', 'ok');
+          Object.assign(J, { mode: 'rest', rest: REST_DEMO, nbHot: 0 });
+        } else {
+          S.flash = { f: J.f, text: s.n + ' still ' + Math.round(p) + ' mmHg ✗', cls: 'badl', until: realT + 4 };
+          log('Softening didn\'t help: ' + s.n.toLowerCase() + ' still ' + Math.round(p) + ' mmHg. Cells refilled', 'red');
+          dropJob(J, true); escalate(J.f, J.hot, 'The bed could not bring it down by itself.');
+        }
+      }
+    } else if (J.mode === 'rest') {
+      J.rest -= dt;
+      // the ring carrying the extra weight gets priority: end the rest early if it reaches its own limit
+      J.nbHot = ringMax(J) >= T ? J.nbHot + dt : 0;
+      if (J.nbHot > 1) { log('The cells around the ' + s.n.toLowerCase() + ' reached the limit → ending its rest early', 'amber'); refillJob(J); }
+      else if (J.rest <= 0) { log(s.n + ' rest over → refilling slowly, then re-checking', 'air'); refillJob(J); }
+    } else if (J.mode === 'refill') {
+      if (settled) J.settle += dt;
+      if (J.settle > 1.2) {
+        if (p < T) {
+          S.flash = { f: J.f, text: s.n + ' back to normal · ' + Math.round(p) + ' mmHg ✓', cls: 'good', until: realT + 3.2 };
+          log(s.n + ' refilled and re-checked: ' + Math.round(p) + ' mmHg. Back to normal', 'ok');
+          J.hot.forEach(h => { S.g[h].tries = 0; }); dropJob(J, false);
+        } else {
+          dropJob(J, false);
+          const tries = Math.max(...J.hot.map(h => ++S.g[h].tries));
+          if (tries >= 2) escalate(J.f, J.hot, 'Pressure keeps coming back after each rest.');
+          else log(s.n + ' back up to ' + Math.round(p) + ' mmHg after refilling → relieving again', 'amber');
+        }
+      }
+    }
+  });
+}
+const TILT_ACTS = [['Tilt left', 'tiltL'], ['Tilt right', 'tiltR']];
+// the tilt is a smooth slope: each cell group's fill depends on how far across the mattress it sits
+const tiltBase = (z, dir) => { const u = clamp(z / .3, -1, 1) * dir; return u < 0 ? 1 + u * (1 - TILT_DOWN) : 1 + u * (TILT_UP - 1); };
+function setTilt(dir, why) {   // dir +1: left side down, -1: right side down, 0: flat
+  if (S.presence < .5 || dir === S.tiltDir) return;
+  if (!S.mains) { log('Tilt not possible on battery: the pump is off', 'amber'); return; }
+  S.jobs.slice().forEach(J => dropJob(J, true));
+  S.g.forEach(g => { g.blocked = false; g.tries = 0; });
+  S.tiltDir = dir;
+  GRP.forEach((G, gi) => { if (!G.head) setBase(gi, dir ? tiltBase(G.z, dir) : 1); });
+  S.tiltPending = true;
+  const where = dir > 0 ? 'left' : 'right';
+  log(dir ? 'Mattress tilting patient onto their ' + where + ' side: cells deflate gradually towards the ' + where + ' and inflate towards the ' + (dir > 0 ? 'right' : 'left') + (why ? ' (' + why + ')' : '') : 'Mattress levelling out: patient back flat' + (why ? ' (' + why + ')' : ''), 'air');
+  if (has('tilt')) { clearAlert('tilt'); raise('skin', 'amber', 'Check sacrum skin', 'Look and feel for redness or warmth, then tap Skin checked.', [['Skin checked', 'skin']]); }
+  if (dir) S.kpi.tilts++;
+  S.lastBusy = realT;
+}
+function nurseVisit(reach) { S.nurseUntil = realT + 4.5; S.nurseReach = reach ? 1 : 0; }
+function actSkin() { S.kpi.skin++; ['skin', 'warm', 'heelwarm'].forEach(clearAlert); S.mcT.temp = BASE_MC.temp; S.mcT.heelTemp = BASE_MC.heelTemp; S.ack.warm = S.ack.heelwarm = true; log('Skin check done by nurse, skin aired', 'ok'); nurseVisit(false); }
+function actPad() { S.kpi.pads++; S.mcT.rh = BASE_MC.rh; S.mcT.heelRh = BASE_MC.heelRh; S.mc.rh = Math.min(S.mc.rh, 68); S.mc.heelRh = Math.min(S.mc.heelRh, 68); ['wet', 'heelwet'].forEach(clearAlert); log('Pad changed by nurse, skin dried', 'ok'); nurseVisit(true); }
+function actReposition(id) { S.P = CALM_SHARE.map(s => s * WEIGHT_N); S.push = []; clearAlert(id); S.g.forEach(g => { g.blocked = false; g.tries = 0; }); S.kpi.repos++; log('Nurse repositioned the patient', 'ok'); nurseVisit(true); }
+function actBack() { S.presenceT = 1; clearAlert('exit'); log('Patient back in bed', 'ok'); }
+function actLeak() { S.g.forEach((g, gi) => { g.leak = 0; g.topups = 0; if (g.state === 'normal' && !g.job && g.f < g.target * .97) { g.cmd = true; } }); clearAlert('leak'); log('Leak repaired, cells holding', 'ok'); }
+function actFault() { S.fault.fill(0); S.faultT = 0; clearAlert('fault'); log('Pressure-map sheet reconnected, readings back to normal', 'ok'); }
+function actPower() { if (S.mains) return; S.mains = true; ['power', 'battery'].forEach(clearAlert); log('Mains power back. Battery charging', 'ok'); }
+const ACTS = { tiltL: () => setTilt(1, 'nurse, from the phone'), tiltR: () => setTilt(-1, 'nurse, from the phone'), flat: () => setTilt(0, 'nurse, from the phone'),
+  skin: actSkin, pad: actPad, repos: () => actReposition('repos'), manual: () => actReposition('manual'), back: actBack, leak: actLeak, fault: actFault, power: actPower, ok: id => clearAlert(id) };
+const EV = {
+  exit: on => { if (on) { if (S.presence > .5) S.presenceT = 0; } else actBack(); },
+  leak: on => { if (on) { S.g[LEAKG].leak = .045; S.g[LEAKG].topups = 0; } else actLeak(); },
+  power: on => { if (on) { if (!S.mains) return; S.mains = false; raise('power', 'amber', 'Mains power lost: on battery', 'Valves stay shut, cells keep their air. Sensing and alarms keep running.', [['Power back', 'power']]); } else actPower(); },
+  fault: on => { if (on) { FAULTC.forEach(c => { S.fault[c] = 1; }); S.faultT = 0; } else actFault(); },
+  stuck: on => { if (on) { const g = S.g[STUCKG]; if (g.state === 'normal' && !g.job) { S.stuck = STUCKG; g.target = 2.2; g.cmd = true; log('Fault test: pump keeps running into the cells under the left shoulder blade', 'info'); } } else { S.stuck = -1; } }
+};
+const evOn = { exit: () => S.presenceT < .5, leak: () => S.g[LEAKG].leak > 0, power: () => !S.mains, fault: () => S.fault[FAULTC[0]] === 1, stuck: () => S.stuck >= 0 };
+
+/* ---------------- one step of the bed (real seconds, no clock) ---------------- */
+function tick(dt) {
+  realT += dt;
+  for (const k in S.mc) { const r = k.endsWith('emp') ? 1.2 : 16; S.mc[k] += clamp(S.mcT[k] - S.mc[k], -r * dt, r * dt); }
+  S.presence += clamp(S.presenceT - S.presence, -dt * .6, dt * .6);
+  S.nurse = clamp(S.nurse + (realT < S.nurseUntil ? dt * 1.5 : -dt * 1.2), 0, 1);
+  // a recorded scenario changing the posture smoothly
+  if (S.push.length) S.push = S.push.filter(({ f, v }) => { const cur = S.site[f]; if (isNaN(cur) || Math.abs(v - cur) < .4) return false; setSitePressure(f, cur + clamp(v - cur, -12 * dt, 12 * dt)); return true; });
+  // while a hotspot rests (or the patient lies tilted) their weight settles back as they make small movements
+  if (S.drag < 0 && !S.push.length && (S.jobs.some(J => J.mode === 'rest') || (S.tiltDir && !S.tiltPending))) settleToCalm(dt, S.tiltDir ? 3 : 2.5);
+  // more weight on one side of the trunk and legs rolls the body a little that way (the arms don't)
+  let Lw = 0, Rw = 0; SITES.forEach((s, f) => { if (s.fix === 'arm') return; if (s.side < 0) Lw += S.P[f]; else if (s.side > 0) Rw += S.P[f]; });
+  const rollT = clamp((Lw - Rw) / 60 * 6, -8, 8) * S.presence, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2);
+  S.selfRoll += (rollT - S.selfRoll) * k;
+
+  let pump = false;
+  S.g.forEach((g, gi) => {
+    g.filling = g.venting = false; g.leaking = !!g.leak;
+    if (g.leak) g.f = Math.max(0, g.f - g.leak * dt);
+    if (!g.cmd || !S.mains) return;
+    if (g.target > g.f + .004) { g.f = Math.min(g.target, g.f + (gi === S.stuck ? .4 : g.state === 'refill' ? .18 : .25) * dt); g.filling = true; pump = true; }
+    else if (g.target < g.f - .004) { g.f += (g.target - g.f) * (1 - Math.exp(-dt / .8)); g.venting = true; if (Math.abs(g.f - g.target) < .008) g.f = g.target; }
+    else { g.cmd = false; if (g.state === 'refill') g.state = 'normal'; }
+  });
+  S.pump = pump;
+  // how far the mattress is tilted, from the cell groups either side of the spine (hotspot dips left out)
+  let hl = 0, hr = 0, nl = 0, nr = 0;
+  GRP.forEach((G, gi) => { const g = S.g[gi]; if (G.head || G.x > .75 || Math.abs(G.z) < .08 || Math.abs(G.z) > .32 || g.rel !== 1 || g.leak) return; const h = cellH(g.f); if (G.z < 0) { hl += h; nl++; } else { hr += h; nr++; } });
+  S.bedTilt = S.presence > .5 && nl && nr ? Math.atan2(hr / nr - hl / nl, .4) * 180 / Math.PI * ROLL : 0;
+  if (Math.abs(S.bedTilt) < .3) S.bedTilt = 0;
+  S.tilt = S.bedTilt + S.selfRoll;
+  readOut();
+  if (S.tiltPending && GRP.every((G, gi) => G.head || !S.g[gi].cmd || S.g[gi].leak)) {
+    S.tiltPending = false;
+    if (S.tiltDir) { S.flash = { f: ZSAC, text: 'Tilted ' + Math.round(Math.abs(S.bedTilt)) + '° · sacrum ' + Math.round(S.site[ZSAC]) + ' mmHg ✓', cls: 'good', until: realT + 3.4 }; log('Patient tilted ' + Math.round(Math.abs(S.bedTilt)) + '° by the mattress. Sacrum ' + Math.round(S.site[ZSAC]) + ' mmHg; ' + (S.tiltDir > 0 ? 'left' : 'right') + ' buttock ' + Math.round(S.site[SI[S.tiltDir > 0 ? 'buL' : 'buR']]) + ' mmHg', 'ok'); }
+    else log('Mattress level again', 'ok');
+  }
+  jobRules(dt);
+
+  // air leak, sensor fault, pump guard, bed exit
+  S.g.forEach((g, gi) => {
+    if (!g.cmd && g.state === 'normal' && !g.job && g.f < g.base * .8) {
+      g.topups++; g.target = g.base * g.rel; g.cmd = true;
+      if (g.topups === 1) raise('leak', 'amber', 'Cells under the ' + SITES[siteAtCell(GRP[gi].cells[0])].n.toLowerCase() + ' losing air', 'The pump is topping them up. Possible leak: check that cell group and its tube.', [['Leak fixed', 'leak']]);
+      else if (g.topups <= 3) log('Cell group topped up again', 'amber');
+    }
+  });
+  if (S.fault[FAULTC[0]]) { S.faultT += dt; if (S.faultT > 1.2) raise('fault', 'amber', 'Sheet fault under the left calf', 'Readings there make no sense, so they are ignored. Reconnect or replace the pressure-map sheet.', [['Sheet fixed', 'fault']]); }
+  if (S.stuck >= 0 && (S.g[S.stuck].state !== 'normal' || S.g[S.stuck].job)) S.stuck = -1;
+  if (S.stuck >= 0 && S.g[S.stuck].pressure >= MAXP) {
+    log('Over-pressure guard: cells under the left shoulder blade reached ' + MAXP + ' mmHg → pump cut, cells vented back', 'amber');
+    raise('guard', 'amber', 'Pump stopped at the safe limit', 'Cells under the left shoulder blade hit ' + MAXP + ' mmHg. Pump cut and cells vented. Service the pump.', [['OK', 'ok']]);
+    const g = S.g[S.stuck]; g.target = g.base * g.rel; g.cmd = true; S.stuck = -1;
+  }
+  if (S.occupied && S.presence < .25) { S.occupied = false; raise('exit', 'red', 'Bed 12 is empty', 'The patient has left the bed. Check on them: fall risk at night.', [['Back in bed', 'back']]); }
+  if (!S.occupied && S.presence > .8) S.occupied = true;
+
+  // skin microclimate (the bed can't dry or cool the skin itself: it tells the nurse)
+  const mc = S.mc;
+  if (mc.rh >= 75) raise('wet', 'amber', 'Skin wet under the sacrum', 'Humidity ' + Math.round(mc.rh) + '%. Change the pad and dry the skin.', [['Pad changed', 'pad']]); else if (mc.rh < 70) clearAlert('wet');
+  if (mc.heelRh >= 75) raise('heelwet', 'amber', 'Skin wet under the heels', 'Humidity ' + Math.round(mc.heelRh) + '%. Dry the skin and change the pad.', [['Pad changed', 'pad']]); else if (mc.heelRh < 70) clearAlert('heelwet');
+  if (mc.temp >= BASE_MC.temp + 1.5 && !S.ack.warm) raise('warm', 'amber', 'Skin warming under the sacrum', 'Up ' + (mc.temp - BASE_MC.temp).toFixed(1) + ' °C from this patient\'s normal. Check the skin.', [['Skin checked', 'skin']]);
+  if (mc.temp < BASE_MC.temp + 1) { clearAlert('warm'); S.ack.warm = false; }
+  if (mc.heelTemp >= BASE_MC.heelTemp + 1.5 && !S.ack.heelwarm) raise('heelwarm', 'amber', 'Skin warming under the heels', 'Up ' + (mc.heelTemp - BASE_MC.heelTemp).toFixed(1) + ' °C from this patient\'s normal. Check the heels.', [['Skin checked', 'skin']]);
+  if (mc.heelTemp < BASE_MC.heelTemp + 1) { clearAlert('heelwarm'); S.ack.heelwarm = false; }
+  if (!S.mains) { S.battery = Math.max(0, S.battery - dt * .4); if (S.battery < 20) raise('battery', 'red', 'Bed battery low', 'Restore mains power.', [['Power back', 'power']]); }
+  else S.battery = Math.min(100, S.battery + dt * .8);
+  stepPlayer(dt);
+}
+
+
+/* ---------------- the body settles on the mattress (skeleton + gravity + joint limits) ---------------- */
+const HIPX = -.06;   // world x of the hip joint
+// contact nodes along the body (body-local x), with depth from the bone line to the back surface
+const NODES = [
+  { x: -.80, c: [0], d: .088, dent: .014, k: 'occiput', r: [.07, .07] },
+  { x: -.66 }, { x: -.56 },
+  { x: -.44, c: [-.09, .09], d: .098, dent: .018, k: 'scapula', r: [.09, .08] },
+  { x: -.30, c: [-.06, .06], d: .093, dent: .012, k: 'back', r: [.08, .07] },
+  { x: -.20 },
+  { x: -.08, c: [0], d: .098, dent: .024, k: 'sacrum', r: [.08, .08] },
+  { x: 0, c: [-.08, .08], d: .098, dent: .024, k: 'buttock', r: [.09, .09] },
+  { x: .10, c: [-.08, .08], d: .092, dent: .02, k: 'buttock', r: [.08, .08] },
+  { x: .30, leg: 1, d: .066, dent: .016, k: 'thigh', r: [.1, .06] },
+  { x: .42, leg: 1 },
+  { x: .62, leg: 1, d: .066, dent: .014, k: 'calf', r: [.09, .05] },
+  { x: .86, leg: 1, d: .055, dent: .01, k: 'heel', r: [.045, .04] }
+];
+const LEGZ = .1;
+const TOP0 = PLAT + FOAM + CH + COVER;
+// the mattress surface under the cover (no body dents), sampled on the cover's grid
+const CVX = 160, CVZ = 78, CVW = 2.08, CVD = 1.0, CVN = (CVX + 1) * (CVZ + 1);
+const HB = new Float32Array(CVN).fill(TOP0);
+const cellTop = i => PLAT + FOAM + cellH(S.g[gOf[i]].f) + COVER;
+function surfAt(x, z) {
+  const fx = clamp((x + CVW / 2) / CVW * CVX, 0, CVX - 1e-4), fz = clamp((z + CVD / 2) / CVD * CVZ, 0, CVZ - 1e-4);
+  const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, W = CVX + 1;
+  return lerp(lerp(HB[iz * W + ix], HB[iz * W + ix + 1], tx), lerp(HB[(iz + 1) * W + ix], HB[(iz + 1) * W + ix + 1], tx), tz);
+}
+const surfMid = x => (surfAt(x, -.23) + surfAt(x, .23)) / 2;
+const SOL = { yL: null, yR: null, gap: {}, dents: [] };
+function solveChain(side) {
+  const z0 = side * LEGZ, n = NODES.length;
+  const soft = S.sink && SITES[ZSAC].core.some(c => S.g[gOf[c]].rel < .95), tb = clamp(Math.abs(S.bedTilt) / 4, 0, 1);
+  const req = NODES.map(nd => {
+    if (nd.d === undefined) return -Infinity;
+    const zs = nd.leg ? [z0] : nd.c;
+    // on a tilted mattress the body rolls with the slope: solve along the centre line, then rotate
+    return lerp(Math.max(...zs.map(z => surfAt(HIPX + nd.x, z))), surfMid(HIPX + nd.x), tb) - nd.dent * Math.max(...zs.map(z => dentScale(nd, z))) + nd.d;
+  });
+  const kap = NODES.map(nd => (soft && nd.x > -.22 && nd.x < .2) ? .02 : nd.x === .42 ? .004 : .0022);
+  let y = side < 0 ? SOL.yL : SOL.yR;
+  if (!y) y = req.map(r => isFinite(r) ? r + .02 : PLAT + .3);
+  for (let it = 0; it < 70; it++) {
+    for (let j = 0; j < n; j++) {
+      let cand;
+      if (j === 0) cand = y[1] + (y[1] - y[2]) * (NODES[0].x - NODES[1].x) / (NODES[1].x - NODES[2].x) - kap[0];
+      else if (j === n - 1) cand = y[n - 2] + (y[n - 2] - y[n - 3]) * (NODES[n - 1].x - NODES[n - 2].x) / (NODES[n - 2].x - NODES[n - 3].x) - kap[j];
+      else { const t = (NODES[j].x - NODES[j - 1].x) / (NODES[j + 1].x - NODES[j - 1].x); cand = lerp(y[j - 1], y[j + 1], t) - kap[j]; }
+      y[j] = Math.max(isFinite(req[j]) ? req[j] : -Infinity, cand);
+    }
+  }
+  if (side < 0) SOL.yL = y; else SOL.yR = y;
+  return { y, req };
+}
+function solveBody() {
+  const L = solveChain(-1), R = solveChain(1);
+  SOL.spine = L.y.map((v, i) => (v + R.y[i]) / 2);
+  SOL.dents = [];
+  NODES.forEach((nd, j) => {
+    if (nd.d === undefined) return;
+    const chains = nd.leg ? [[L, -LEGZ], [R, LEGZ]] : [[{ y: SOL.spine, req: L.req }, null]];
+    chains.forEach(([ch, zz]) => {
+      const zs = zz === null ? nd.c : [zz];
+      zs.forEach(z => {
+        const surf = surfAt(HIPX + nd.x, z), back = ch.y[j] - nd.d, clear = back - surf;
+        SOL.dents.push({ x: HIPX + nd.x, z, dep: clamp(-clear, 0, nd.dent * 1.2 * dentScale(nd, z)), rx: nd.r[0], rz: nd.r[1], clear, k: nd.k });
+        if (nd.k === 'sacrum') SOL.gap.sacrum = clear;
+        if (nd.k === 'heel') SOL.gap[zz < 0 ? 'heelL' : 'heelR'] = clear;
+      });
+    });
+  });
+  const tb = clamp(Math.abs(S.bedTilt) / 4, 0, 1), sgn = Math.sign(S.tilt);
+  if (tb > 0) SOL.dents.forEach(d => { d.dep *= lerp(1, d.z * sgn < 0 ? 1.4 : d.z * sgn > 0 ? .4 : 1, tb); });
+  // arms rest beside the body: the elbow settles into whatever is under it
+  SOL.arm = [-1, 1].map(s => {
+    const ex = SITES[SI[s < 0 ? 'elL' : 'elR']].x, ez = s * .225, es = clamp((S.site[SI[s < 0 ? 'elL' : 'elR']] || 18) / 18, .4, 2);
+    const reqE = lerp(surfAt(ex, ez), surfMid(ex), tb) - .006 * es + .04, reqH = lerp(surfAt(HIPX + .1, s * .235), surfMid(HIPX + .1), tb) - .004 + .02;
+    SOL.dents.push({ x: ex, z: ez, dep: .006 * es, rx: .05, rz: .04, k: 'elbow' }, { x: HIPX + .1, z: s * .235, dep: .004, rx: .06, rz: .04, k: 'hand' });
+    return { e: reqE, h: reqH };
+  });
+}
+const interpY = (arr, x) => {
+  const n = NODES.length;
+  if (x <= NODES[0].x) return arr[0] + (arr[1] - arr[0]) * (x - NODES[0].x) / (NODES[1].x - NODES[0].x);
+  for (let j = 0; j < n - 1; j++) if (x <= NODES[j + 1].x) return lerp(arr[j], arr[j + 1], (x - NODES[j].x) / (NODES[j + 1].x - NODES[j].x));
+  return arr[n - 1];
+};
+
+/* ---------------- 3D ---------------- */
+let R, scene, cam, ctl, gl3 = false;
+const V = { hover: [] };
+const VIEWS = {
+  overview: { p: [2.3, 1.85, 2.45], t: [0, .7, 0] },
+  side:     { p: [-.12, .95, 2.35], t: [-.12, .76, 0] },
+  air:      { p: [1.35, .36, 1.95], t: [-.25, .3, 0] },
+  heels:    { p: [1.25, 1.05, 1.75], t: [.62, .72, 0] },
+  foot:     { p: [2.25, 1.95, .2], t: [-.05, .66, 0] },
+  top:      { p: [.001, 4.3, .55], t: [0, .7, 0] },
+  elbow:    { p: [.2, 1.85, -1.3], t: [-.28, .62, -.16] }
+};
+let camTween = null, curView = 'overview', xray = false, explodeT = 0, explode = 0;
+function setView(v) {
+  curView = v;
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (!gl3) return;
+  const to = VIEWS[v], t1 = new THREE.Vector3(...to.t);
+  const k = cam.aspect < 1.25 ? Math.pow(1.25 / cam.aspect, .75) : 1;
+  const p1 = new THREE.Vector3(...to.p).sub(t1).multiplyScalar(k).add(t1);
+  camTween = { t: 0, d: reduceMotion ? .001 : 1.2, p0: cam.position.clone(), t0: ctl.target.clone(), p1, t1 };
+}
+function setXray(on) { xray = on; $('xray').classList.toggle('on', on); $('xray').setAttribute('aria-pressed', on); }
+function setExplode(on) { explodeT = on ? 1 : 0; $('explode').classList.toggle('on', on); $('explode').setAttribute('aria-pressed', on); }
+
+function themeColors() {
+  const p = document.createElement('i'); document.body.appendChild(p);
+  const get = v => { p.style.color = 'var(' + v + ')'; return getComputedStyle(p).color; };
+  const out = { bg: get('--bg') };
+  p.remove(); const b = new THREE.Color(out.bg); out.dark = (b.r + b.g + b.b) / 3 < .4; return out;
+}
+function applyTheme() {
+  if (!gl3) return;
+  const t = themeColors(); V.dark = t.dark;
+  V.floor.material.color.set(t.dark ? 0x1a222c : 0xe4e9ef);
+  V.frameMat.color.set(t.dark ? 0x7a8592 : 0xc9d0d8);
+  V.hemi.intensity = t.dark ? .5 : .62;
+  V.cOk = new THREE.Color(0x3fae6a); V.cWarn = new THREE.Color(0xf0b429); V.cBad = new THREE.Color(0xe04848); V.cAir = new THREE.Color(0x1f78d1);
+}
+const MAT = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: 0 }, o || {}));
+function mesh(geo, mat, parent, x = 0, y = 0, z = 0, tip) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  if (tip) { m.userData.tip = tip; V.hover.push(m); }
+  parent.add(m); return m;
+}
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(...rep); t.anisotropy = 8; return t;
+}
+function mergeGeos(gs) {
+  let nv = 0, ni = 0; gs.forEach(g => { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni); let ov = 0, oi = 0;
+  gs.forEach(g => {
+    pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3);
+    const n = g.attributes.position.count;
+    if (g.index) { const a = g.index.array; for (let k = 0; k < a.length; k++) idx[oi + k] = a[k] + ov; oi += a.length; } else { for (let k = 0; k < n; k++) idx[oi + k] = k + ov; oi += n; }
+    ov += n;
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+}
+const hexPath = (x, cx, cz, r, toPx) => { for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3, [px, py] = toPx(cx + r * Math.cos(a), cz + r * Math.sin(a)); if (k) x.lineTo(px, py); else x.moveTo(px, py); } };
+
+/* a smooth, faceless human figure with a real skeleton (skinned mesh) */
+function buildBody(o) {
+  const B = {}, list = [];
+  const bone = (name, parent, x, y, z) => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); if (parent) parent.add(b); B[name] = b; b.userData.i = list.length; list.push(b); return b; };
+  bone('pelvis', null, 0, 0, 0); bone('spine1', B.pelvis, -.12, 0, 0); bone('spine2', B.spine1, -.14, 0, 0);
+  bone('chest', B.spine2, -.14, 0, 0); bone('neck', B.chest, -.16, .005, 0); bone('head', B.neck, -.09, 0, 0);
+  [['L', -1], ['R', 1]].forEach(([s, sg]) => {
+    bone('arm' + s, B.chest, -.11, -.01, sg * .2); bone('fore' + s, B['arm' + s], .28, 0, sg * .025); bone('hand' + s, B['fore' + s], .25, 0, sg * .005);
+    bone('thigh' + s, B.pelvis, 0, -.01, sg * .09); bone('shin' + s, B['thigh' + s], .42, 0, sg * .01); bone('foot' + s, B['shin' + s], .41, 0, 0);
+  });
+  const id = n => B[n].userData.i;
+  const P = [], NN = [], C = [], SIx = [], SW = [], I = [];
+  const skin = new THREE.Color(o.skin), cloth = new THREE.Color(o.cloth), shoe = new THREE.Color(o.shoe || o.skin), capC = new THREE.Color(o.capColor || o.cloth);
+  function add(g, colFn, skinFn) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const base = P.length / 3, pos = g.attributes.position, nor = g.attributes.normal;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+      P.push(x, y, z); NN.push(nor.getX(k), nor.getY(k), nor.getZ(k));
+      const c = colFn(x, y, z); C.push(c.r, c.g, c.b);
+      const [a, b, w] = skinFn(x, y, z); SIx.push(a, b, 0, 0); SW.push(1 - w, w, 0, 0);
+    }
+    const idx = g.index ? g.index.array : Array.from({ length: pos.count }, (_, k) => k);
+    for (let k = 0; k < idx.length; k++) I.push(base + idx[k]);
+  }
+  function loft(st, seg, e) {
+    const pos = [], idx = [], Rn = st.length;
+    st.forEach(s => { for (let k = 0; k <= seg; k++) { const th = k / seg * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th); pos.push(s.x, s.y + (sn >= 0 ? s.up : s.dn) * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / e), s.z + s.w * Math.sign(c) * Math.pow(Math.abs(c), 2 / e)); } });
+    for (let r = 0; r < Rn - 1; r++) for (let k = 0; k < seg; k++) { const a = r * (seg + 1) + k, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    [[0, 1], [Rn - 1, -1]].forEach(([r, dir]) => { const s = st[r], ci = pos.length / 3; pos.push(s.x, s.y, s.z); for (let k = 0; k < seg; k++) { const a = r * (seg + 1) + k; if (dir > 0) idx.push(ci, a, a + 1); else idx.push(ci, a + 1, a); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  const ell = (cx, cy, cz, rx, ry, rz, seg = 24) => { const g = new THREE.SphereGeometry(1, seg, Math.round(seg * .7)); g.applyMatrix4(new THREE.Matrix4().makeScale(rx, ry, rz)); g.translate(cx, cy, cz); g.computeVertexNormals(); return g; };
+  const J = [0, -.12, -.26, -.40, -.56, -.65], JB = ['pelvis', 'spine1', 'spine2', 'chest', 'neck', 'head'];
+  const torsoSkin = x => { if (x >= 0) return [id('pelvis'), id('pelvis'), 0]; for (let j = 1; j < J.length; j++) if (x > J[j] - .035 || j === J.length - 1) return [id(JB[j - 1]), id(JB[j]), smooth(J[j] + .035, J[j] - .035, x)]; };
+  const S5 = (x, y, z, w, up, dn) => ({ x, y, z, w, up, dn });
+  add(loft([
+    S5(-.665, .0, 0, .048, .048, .046), S5(-.6, .0, 0, .055, .052, .05), S5(-.555, -.002, 0, .078, .062, .062), S5(-.53, -.004, 0, .15, .072, .078),
+    S5(-.5, -.004, 0, .188, .082, .095), S5(-.44, -.002, 0, .186, .096, .1), S5(-.36, 0, 0, .175, .096, .1), S5(-.28, 0, 0, .16, .086, .095),
+    S5(-.2, 0, 0, .146, .076, .086), S5(-.12, 0, 0, .152, .076, .09), S5(-.04, 0, 0, .172, .08, .1), S5(.04, 0, 0, .18, .075, .1),
+    S5(.1, 0, 0, .168, .06, .094), S5(.15, -.004, 0, .13, .04, .07), S5(.18, -.008, 0, .06, .018, .03)
+  ], 40, 2.4), (x) => o.gown(x, 'torso') ? cloth : skin, (x) => torsoSkin(x));
+  add(ell(-.765, .012, 0, .106, .098, .084, 30), () => skin, () => [id('head'), id('head'), 0]);
+  add(ell(-.775, .1, 0, .016, .02, .013, 10), () => skin, () => [id('head'), id('head'), 0]);
+  [-1, 1].forEach(sg => add(ell(-.755, .005, sg * .083, .026, .03, .012, 12), () => skin, () => [id('head'), id('head'), 0]));
+  if (o.cap) add(ell(-.8, -.005, 0, .095, .1, .09, 26), () => capC, () => [id('head'), id('head'), 0]);
+  [['L', -1], ['R', 1]].forEach(([s, sg]) => {
+    const A = id('arm' + s), F = id('fore' + s), H = id('hand' + s), T = id('thigh' + s), Sh = id('shin' + s), Ft = id('foot' + s), CHs = id('chest'), PV = id('pelvis');
+    add(loft([S5(-.55, -.01, sg * .198, .056, .056, .056), S5(-.48, -.01, sg * .202, .052, .052, .052), S5(-.425, -.01, sg * .206, .049, .049, .049), S5(-.415, -.01, sg * .207, .048, .048, .048), S5(-.36, -.01, sg * .21, .045, .045, .045), S5(-.24, -.01, sg * .222, .038, .038, .038), S5(-.2, -.01, sg * .224, .036, .036, .036)], 22, 2),
+      x => o.gown(x, 'arm') ? cloth : skin, x => x < -.4 ? [CHs, A, smooth(-.56, -.48, x)] : [A, F, smooth(-.26, -.19, x)]);
+    add(loft([S5(-.24, -.01, sg * .222, .037, .037, .037), S5(-.12, -.012, sg * .226, .033, .032, .033), S5(-.02, -.014, sg * .23, .026, .024, .026), S5(.03, -.015, sg * .231, .024, .022, .024)], 20, 2),
+      () => skin, x => x < -.18 ? [A, F, smooth(-.26, -.19, x)] : [F, H, smooth(-.01, .04, x)]);
+    add(ell(.1, -.02, sg * .235, .085, o.stand ? .028 : .02, .04, 16), () => skin, () => [H, H, 0]);
+    add(loft([S5(-.03, -.01, sg * .088, .088, .085, .09), S5(.06, -.01, sg * .09, .088, .08, .088), S5(.18, -.01, sg * .094, .079, .072, .078), S5(.195, -.01, sg * .0945, .0775, .0705, .0765), S5(.205, -.01, sg * .095, .0765, .0695, .0755), S5(.3, -.01, sg * .097, .067, .062, .066), S5(.4, -.01, sg * .1, .053, .05, .053), S5(.46, -.01, sg * .1, .048, .046, .048)], 28, 2.1),
+      x => o.gown(x, 'thigh') ? cloth : skin, x => x < .12 ? [PV, T, smooth(-.04, .08, x)] : [T, Sh, smooth(.37, .46, x)]);
+    add(loft([S5(.4, -.01, sg * .1, .05, .048, .05), S5(.48, -.01, sg * .1, .052, .05, .056), S5(.58, -.01, sg * .1, .05, .045, .058), S5(.7, -.01, sg * .1, .04, .036, .042), S5(.8, -.01, sg * .1, .03, .03, .03), S5(.845, -.01, sg * .1, .027, .027, .027)], 24, 2),
+      x => o.gown(x, 'shin') ? cloth : skin, x => x < .5 ? [T, Sh, smooth(.37, .46, x)] : [Sh, Ft, smooth(.79, .84, x)]);
+    add(ell(.848, .05, sg * .102, .033, .095, .04, 18), () => o.shoe ? shoe : skin, () => [Ft, Ft, 0]);
+    add(ell(.838, -.018, sg * .1, .034, .036, .032, 14), () => o.shoe ? shoe : skin, () => [Ft, Ft, 0]);
+    add(ell(.852, .13, sg * .106, .026, .035, .044, 14), () => o.shoe ? shoe : skin, () => [Ft, Ft, 0]);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SIx, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  g.setIndex(I);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, skinning: true, roughness: .72, metalness: 0, transparent: true });
+  const m = new THREE.SkinnedMesh(g, mat); m.add(B.pelvis); m.bind(new THREE.Skeleton(list));
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+  return { mesh: m, B, mat };
+}
+
+// valve bank layout: one valve per cell group, ordered head to foot so each tube runs roughly straight up
+const VORDER = GRP.map((_, gi) => gi).sort((a, b) => (GRP[a].x - GRP[b].x) || (GRP[a].z - GRP[b].z));
+const VPOS = []; { const nc = Math.ceil(NG / 2); VORDER.forEach((gi, k) => { VPOS[gi] = { x: -.85 + Math.floor(k / 2) * 1.7 / (nc - 1), z: k % 2 ? .245 : .175 }; }); }
+
+function init3D() {
+  if (!window.THREE || !THREE.OrbitControls) { $('load').textContent = 'The 3D view needs an internet connection to load. The phone app still works.'; return; }
+  try { R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true }); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics.'; return; }
+  gl3 = true; $('load').remove();
+  R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(34, 1, .05, 60); cam.position.set(...VIEWS.overview.p);
+  ctl = new THREE.OrbitControls(cam, R.domElement);
+  ctl.target.set(...VIEWS.overview.t); ctl.enableDamping = true; ctl.dampingFactor = .08;
+  ctl.minDistance = .45; ctl.maxDistance = 9; ctl.maxPolarAngle = Math.PI * .49;
+  ctl.addEventListener('start', () => { camTween = null; });
+
+  V.hemi = new THREE.HemisphereLight(0xffffff, 0x8d98a4, .62); scene.add(V.hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, .78); sun.position.set(2.2, 4.4, 2.6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: .5, far: 10 }); sun.shadow.bias = -.0003; sun.shadow.radius = 3;
+  scene.add(sun); V.sun = sun;
+  const fill = new THREE.DirectionalLight(0xdbe8ff, .35); fill.position.set(-3, 2, -2); scene.add(fill); V.fillL = fill;
+  V.floor = mesh(new THREE.PlaneGeometry(16, 16), MAT(0xe4e9ef, { roughness: .95 }), scene); V.floor.rotation.x = -Math.PI / 2; V.floor.castShadow = false;
+
+  // bed frame
+  const frame = new THREE.Group(); scene.add(frame);
+  V.frameMat = MAT(0xc9d0d8, { metalness: .35, roughness: .45 });
+  V.platMat = MAT(0xd9dee4, { roughness: .8 });
+  mesh(new THREE.BoxGeometry(2.08, .04, 1.0), V.platMat, frame, 0, PLAT - .02, 0, 'Bed base');
+  [-.5, .5].forEach(z => mesh(new THREE.BoxGeometry(2.12, .06, .04), V.frameMat, frame, 0, PLAT - .07, z));
+  [[-.96, -.45], [-.96, .45], [.96, -.45], [.96, .45]].forEach(([x, z]) => {
+    mesh(new THREE.CylinderGeometry(.022, .022, PLAT - .12, 12), V.frameMat, frame, x, (PLAT - .12) / 2 + .06, z);
+    const w = mesh(new THREE.CylinderGeometry(.045, .045, .03, 18), MAT(0x3b4148), frame, x, .045, z); w.rotation.x = Math.PI / 2;
+  });
+  mesh(new THREE.BoxGeometry(.05, .7, 1.04), V.frameMat, frame, -1.07, PLAT + .3, 0, 'Head board');
+  mesh(new THREE.BoxGeometry(.05, .46, 1.04), V.frameMat, frame, 1.07, PLAT + .18, 0, 'Foot board');
+  [-.7, 0, .7].forEach(x => mesh(new THREE.CylinderGeometry(.012, .012, .38, 8), V.frameMat, frame, x, PLAT + .2, -.53));
+  const rail = mesh(new THREE.CylinderGeometry(.014, .014, 1.5, 8), V.frameMat, frame, 0, PLAT + .38, -.53); rail.rotation.z = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(1.7, .02, .72), V.frameMat, frame, -.05, .13, 0);
+
+  // mattress: foam base + foam side walls + a honeycomb of small air cells, inside a quilted cover
+  const mat = new THREE.Group(); scene.add(mat); V.matG = mat;
+  const foamM = MAT(0xe9e4d8, { roughness: .95 });
+  V.foam = mesh(new THREE.BoxGeometry(1.99, FOAM, .92), foamM, mat, 0, PLAT + FOAM / 2, 0, 'Foam base inside the mattress');
+  V.walls = new THREE.Group(); mat.add(V.walls);
+  [-1, 1].forEach(s => { mesh(new THREE.BoxGeometry(1.99, CH, .02), foamM, V.walls, 0, PLAT + FOAM + CH / 2, s * .45, 'Foam side wall'); mesh(new THREE.BoxGeometry(.025, CH, .88), foamM, V.walls, s * .983, PLAT + FOAM + CH / 2, 0, 'Foam end wall'); });
+  const hs = new THREE.Shape(), rr = HR - .013;
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; if (k) hs.lineTo(rr * Math.cos(a), rr * Math.sin(a)); else hs.moveTo(rr * Math.cos(a), rr * Math.sin(a)); }
+  hs.closePath();
+  const eg = new THREE.ExtrudeGeometry(hs, { depth: .86, bevelEnabled: true, bevelThickness: .07, bevelSize: .009, bevelSegments: 3, curveSegments: 1, steps: 1 });
+  eg.rotateX(-Math.PI / 2); eg.translate(0, .07, 0);
+  V.cellMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .36, metalness: 0, transparent: true, opacity: .97 });
+  V.cellsIM = new THREE.InstancedMesh(eg, V.cellMat, N); V.cellsIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const c0 = new THREE.Color(0xcfe0f0); for (let i = 0; i < N; i++) V.cellsIM.setColorAt(i, c0);
+  V.cellsIM.castShadow = V.cellsIM.receiveShadow = true;
+  V.cellsIM.userData.tip = hit => cellTip(hit.instanceId); V.hover.push(V.cellsIM); mat.add(V.cellsIM);
+  V.M4 = new THREE.Matrix4(); V.cc = new THREE.Color();
+  V.sht = [[-.08, .16], [.77, .25]].map(([x, z]) => mesh(new THREE.BoxGeometry(.05, .006, .04), MAT(0x2b6cb0, { roughness: .4 }), mat, x, 0, z, 'Temperature + humidity sensor (SHT31)'));
+  V.shtC = [cellAt(-.08, .16), cellAt(.77, .25)];
+  // pressure-map sheet: a thin sensing layer over the cells (seen in Exploded)
+  const toSheet = (W, H) => (x, z) => [(x + .98) / 1.96 * W, (z + .45) / .9 * H];
+  const sheetTex = canvasTex(1024, 470, (x, w, h) => {
+    x.fillStyle = 'rgba(52,62,74,.92)'; x.fillRect(0, 0, w, h);
+    const P = toSheet(w, h);
+    x.strokeStyle = 'rgba(210,180,120,.55)'; x.lineWidth = 1;
+    for (let k = 0; k <= 48; k++) { const [px] = P(-.98 + k * 1.96 / 48, 0); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, h); x.stroke(); }
+    for (let k = 0; k <= 22; k++) { const [, py] = P(0, -.45 + k * .9 / 22); x.beginPath(); x.moveTo(0, py); x.lineTo(w, py); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2;
+    CELLS.forEach(c => { x.beginPath(); hexPath(x, c.x, c.z, HR - .006, P); x.stroke(); });
+  });
+  sheetTex.wrapS = sheetTex.wrapT = THREE.ClampToEdgeWrapping;
+  V.sheet = mesh(new THREE.PlaneGeometry(1.96, .9), new THREE.MeshStandardMaterial({ map: sheetTex, transparent: true, opacity: 0, roughness: .5, side: THREE.DoubleSide, depthWrite: false }), mat, 0, 0, 0, 'Pressure-map sheet: a thin sensing layer (Velostat-type) that reads the pressure over every one of the ' + N + ' cells');
+  V.sheet.rotation.x = -Math.PI / 2; V.sheet.castShadow = false;
+  // quilted cover, stitched in the same honeycomb as the cells under it
+  const quilt = canvasTex(2048, 1024, (x, w, h) => {
+    x.fillStyle = '#f7f8fa'; x.fillRect(0, 0, w, h);
+    const P = (px, pz) => [(px + CVW / 2) / CVW * w, (pz + CVD / 2) / CVD * h];
+    x.save(); const [cx0, cz0] = P(-.97, -.438), [cx1, cz1] = P(.97, .438); x.beginPath(); x.rect(cx0, cz0, cx1 - cx0, cz1 - cz0); x.clip();
+    x.strokeStyle = 'rgba(105,120,138,.42)'; x.lineWidth = 2.4; x.setLineDash([7, 5]);
+    CELLS.forEach(c => { x.beginPath(); hexPath(x, c.x, c.z, HR - .003, P); x.stroke(); }); x.restore();
+    x.setLineDash([]); for (let i = 0; i < 2600; i++) { x.fillStyle = 'rgba(0,0,0,' + (Math.random() * .025) + ')'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  });
+  quilt.wrapS = quilt.wrapT = THREE.ClampToEdgeWrapping;
+  const cg = new THREE.PlaneGeometry(CVW, CVD, CVX, CVZ); cg.rotateX(-Math.PI / 2);
+  cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(CVN * 3), 3));
+  V.coverMat = MAT(0xffffff, { map: quilt, vertexColors: true, roughness: .88, side: THREE.DoubleSide, transparent: true, opacity: 1 });
+  V.cover = new THREE.Mesh(cg, V.coverMat); V.cover.castShadow = true; V.cover.receiveShadow = true;
+  V.cover.userData.tip = 'Quilted, wipe-clean mattress cover. The ' + N + ' air cells are inside it. It shades amber, then red, where pressure nears the limit';
+  V.hover.push(V.cover); mat.add(V.cover);
+  // for every cover point: the cells around it (to blend their tops), seams between cells, a slight dome over each cell
+  const cp = cg.attributes.position;
+  V.cx = new Float32Array(CVN); V.cz = new Float32Array(CVN);
+  V.nbI = new Int16Array(CVN * 7).fill(-1); V.nbW = new Float32Array(CVN * 7);
+  V.seam = new Float32Array(CVN); V.dome = new Float32Array(CVN); V.foamW = new Float32Array(CVN); V.edge = new Float32Array(CVN); V.pp = new Float32Array(CVN);
+  for (let j = 0; j < CVN; j++) {
+    const x = cp.getX(j), z = cp.getZ(j); V.cx[j] = x; V.cz[j] = z;
+    const i0 = cellAt(clamp(x, -.95, .95), clamp(z, -.44, .44)), c = CELLS[i0];
+    [i0, ...c.nb].forEach((i, q) => { V.nbI[j * 7 + q] = i; V.nbW[j * 7 + q] = Math.exp(-((Math.hypot(CELLS[i].x - x, CELLS[i].z - z) / .052) ** 2)) + 1e-6; });
+    const hd = hexD(x - c.x, z - c.z), ed = HEX / 2 - hd;
+    V.seam[j] = 1 - smooth(0, .013, ed); V.dome[j] = clamp(1 - (hd / (HEX / 2)) ** 2, 0, 1); V.foamW[j] = smooth(0, .02, -ed);
+    V.edge[j] = smooth(0, 1, Math.max(Math.max(Math.abs(x) - .985, 0) / .055, Math.max(Math.abs(z) - .445, 0) / .055));
+  }
+
+  // patient
+  const pat = buildBody({ skin: 0xe2b28f, cloth: 0x8fb2c8, gown: (x, part) => part === 'torso' ? x > -.56 : part === 'arm' ? x < -.42 : part === 'thigh' ? x < .2 : false });
+  V.pat = pat; V.patOut = new THREE.Group(); V.patIn = new THREE.Group(); V.patOut.add(V.patIn); V.patIn.add(pat.mesh); scene.add(V.patOut);
+  pat.mesh.position.x = HIPX; pat.mesh.userData.tip = 'Patient, 65 kg (simplified figure)'; V.hover.push(pat.mesh);
+  const spotTex = canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  V.spots = Array.from({ length: 28 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spotTex, transparent: true, depthWrite: false, color: 0xe04848 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; scene.add(m); return m; });
+
+  // nurse (same skeleton, standing)
+  const nu = buildBody({ skin: 0xc99a78, cloth: 0x2f7f86, shoe: 0x3a4048, cap: true, capColor: 0x2f7f86, stand: true, gown: (x, part) => part === 'torso' ? x > -.56 : part === 'arm' ? x < -.36 : part === 'thigh' || part === 'shin' ? x < .8 : false });
+  V.nurse = nu; V.nurseG = new THREE.Group(); V.nurseG.add(nu.mesh); scene.add(V.nurseG);
+  V.nurseG.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+  V.nurseG.position.set(-.15, .93, -1.0); V.nurseG.visible = false;
+
+  // air system under the bed: pump, manifold, a bank of valves (one per cell group), one sensor, controller, battery
+  const air = new THREE.Group(); scene.add(air); V.air = air;
+  const dark = MAT(0x4a5561, { roughness: .5, metalness: .2 });
+  mesh(new THREE.BoxGeometry(.22, .16, .18), dark, air, -.56, .22, -.12, 'Pump: fills any cell group through its valve');
+  V.fan = mesh(new THREE.CylinderGeometry(.055, .055, .01, 20), MAT(0x23292f), air, -.56, .22, -.024, 'Pump'); V.fan.rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(.2, .03, .13), MAT(0x2e7d4f, { roughness: .5 }), air, -.86, .155, .12, 'Controller (ESP32): reads the pressure-map sheet, runs the rules, drives the valves');
+  mesh(new THREE.BoxGeometry(.05, .012, .045), MAT(0x1b1f23), air, -.86, .176, .12, 'Controller (ESP32)');
+  V.led = mesh(new THREE.SphereGeometry(.009, 10, 8), new THREE.MeshBasicMaterial({ color: 0x35d06a }), air, -.79, .178, .16);
+  mesh(new THREE.BoxGeometry(.26, .11, .13), MAT(0x5b6570, { roughness: .5 }), air, -.84, .195, -.17, 'Backup battery: keeps sensing and alarms running in a power cut');
+  V.batt = mesh(new THREE.BoxGeometry(.2, .012, .02), new THREE.MeshBasicMaterial({ color: 0x35d06a }), air, -.84, .252, -.104);
+  const pipeM = MAT(0xc3cad2, { metalness: .4, roughness: .35 });
+  const man = mesh(new THREE.CylinderGeometry(.018, .018, 1.86, 12), pipeM, air, 0, .3, .21, 'Air manifold: one line from the pump to every valve'); man.rotation.z = Math.PI / 2;
+  const feed = mesh(new THREE.CylinderGeometry(.014, .014, .3, 10), pipeM, air, -.5, .3, .05); feed.rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(.04, .03, .035), MAT(0x2b6cb0, { roughness: .4 }), air, -.3, .3, .26, 'Air-pressure sensor on the manifold: checks each group\'s air when its valve opens, and guards against over-pressure');
+  const vb = new THREE.InstancedMesh(new THREE.CylinderGeometry(.011, .011, .05, 10), MAT(0x8d97a2, { metalness: .3, roughness: .4 }), NG);
+  V.valveCaps = new THREE.InstancedMesh(new THREE.CylinderGeometry(.009, .009, .012, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), NG);
+  const m4 = new THREE.Matrix4(), cv = new THREE.Color(0x8d97a2);
+  GRP.forEach((G, gi) => { const v = VPOS[gi]; m4.makeTranslation(v.x, .335, v.z); vb.setMatrixAt(gi, m4); m4.makeTranslation(v.x, .366, v.z); V.valveCaps.setMatrixAt(gi, m4); V.valveCaps.setColorAt(gi, cv); });
+  vb.castShadow = true; vb.userData.tip = hit => valveTip(hit.instanceId); V.hover.push(vb); air.add(vb); air.add(V.valveCaps);
+  const tubeM = MAT(0x9cc3ea, { transparent: true, opacity: .8, roughness: .3 });
+  V.paths = [];
+  const tubes = GRP.map((G, gi) => {
+    const v = VPOS[gi], gx = clamp(G.x, -.93, .93);
+    // each tube rises from its valve straight up through the bed base into the bottom of its cell group
+    const gz = clamp(G.z, -.4, .4), pts = [[v.x, .37, v.z], [v.x, .42, v.z], [lerp(v.x, gx, .55), .47, lerp(v.z, gz, .55)], [gx, PLAT - .08, gz], [gx, PLAT + .005, gz]].map(p => new THREE.Vector3(...p));
+    V.paths.push(new THREE.CatmullRomCurve3([new THREE.Vector3(-.5, .3, .07), new THREE.Vector3(-.5, .3, .21), new THREE.Vector3(v.x, .3, .21), ...pts, new THREE.Vector3(G.x, PLAT + FOAM + .006, G.z)], false, 'centripetal', .1));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 16, .0032, 5);
+  });
+  mesh(mergeGeos(tubes), tubeM, air, 0, 0, 0, NG + ' thin air tubes, one from each valve to its cell group');
+
+  // bedside light + buzzer
+  const bea = new THREE.Group(); bea.position.set(-1.07, PLAT + .68, .36); scene.add(bea);
+  mesh(new THREE.CylinderGeometry(.03, .03, .04, 14), MAT(0x4a5561), bea, 0, -.03, 0);
+  V.beaconMat = new THREE.MeshStandardMaterial({ color: 0x35d06a, emissive: 0x35d06a, emissiveIntensity: .9, roughness: .3 });
+  mesh(new THREE.CylinderGeometry(.04, .045, .07, 20), V.beaconMat, bea, 0, .025, 0, 'Bedside light + buzzer: green ok, amber check, red act now');
+  V.beaLight = new THREE.PointLight(0x35d06a, .4, 1.6); V.beaLight.position.set(0, .05, .05); bea.add(V.beaLight);
+  V.rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .004, 6, 40), new THREE.MeshBasicMaterial({ color: 0xe23b3b, transparent: true, opacity: 0 })); r.rotation.y = Math.PI / 2; r.position.y = .025; bea.add(r); return r; });
+
+  const mkP = (n, col, size) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setDrawRange(0, 0);
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ color: col, size, transparent: true, opacity: .9, depthWrite: false })); p.frustumCulled = false; scene.add(p); return p; };
+  V.pFill = mkP(600, 0x1f78d1, .018); V.pOut = mkP(500, 0x8fa4b8, .024); V.fillP = []; V.outP = [];
+  V.tc = new Float32Array(N); V.pct = new Float32Array(N);
+
+  buildLabels(); applyTheme();
+  const ro = new ResizeObserver(resize3D); ro.observe($('stage')); resize3D();
+  setView('overview'); camTween.d = .001;
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  R.domElement.addEventListener('pointermove', onHover);
+  R.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+}
+function resize3D() { if (!gl3) return; const st = $('stage'), w = st.clientWidth, h = st.clientHeight; R.setSize(w, h, false); cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix(); }
+const STATE_TXT = { soft: 'softened to ease the spot above it', firm: 'firmed a little to take weight', refill: 'refilling' };
+function cellTip(i) {
+  if (i === undefined) return '';
+  const gi = gOf[i], G = GRP[gi], g = S.g[gi], v = S.out[i];
+  return '<b>Air cell ' + (i + 1) + ' of ' + N + '</b><br>Pressure on the body here: ' + (isNaN(v) ? 'ignored (sheet fault)' : Math.round(v) + ' mmHg') +
+    '<br>Valve ' + (gi + 1) + ' of ' + NG + ' drives ' + (G.n === 1 ? 'this cell alone' : 'this cell and ' + (G.n - 1) + ' more') + (STATE_TXT[g.state] ? '<br>Now: ' + STATE_TXT[g.state] : '') + '<br>Limit for this patient: ' + thr() + ' mmHg';
+}
+function valveTip(gi) { if (gi === undefined) return ''; const G = GRP[gi]; return '<b>Valve ' + (gi + 1) + ' of ' + NG + '</b><br>Drives ' + cellsTxt(G.n) + ' under the ' + SITES[siteAtCell(G.cells[0])].n.toLowerCase(); }
+
+/* labels pinned to 3D points */
+const LB = [];
+function addLabel(cls, pos, show, text) { const el = document.createElement('div'); el.className = 'lb ' + cls; $('labels').appendChild(el); const L = { el, pos, show, text, cls }; LB.push(L); return L; }
+const mcShow = () => !!(PL && /Wet pad|Skin warming/.test(SCEN[PL.i].t)) || has('wet') || has('warm');
+const SITE_LB = { head: [0, 0], scL: [0, -.2], scR: [0, .2], elL: [0, -.12], elR: [0, .12], sac: [0, 0], buL: [.04, -.2], buR: [.04, .2], caL: [0, -.18], caR: [0, .18], heL: [.04, -.17], heR: [.04, .17] };
+const MAIN_LB = ['head', 'sac', 'heL', 'heR'];
+function buildLabels() {
+  const xr = () => xray || explode > .5;
+  Object.keys(SITE_LB).forEach(id => {
+    const f = SI[id], s = SITES[f], [ox, oz] = SITE_LB[id];
+    addLabel('', () => [s.x + ox, cellTop(s.core[0]) + .03 + explode * .15, s.z + oz], () => xr() && !mcShow() && (MAIN_LB.includes(id) || ['top', 'elbow'].includes(curView) && /^(el|sc)/.test(id) || S.site[f] >= thr() * .85 || !!jobOf(f)),
+      () => '<b>' + esc(s.s) + '</b> ' + (isNaN(S.site[f]) ? '—' : Math.round(S.site[f])));
+  });
+  const parts = () => curView === 'air' && explode < .5;
+  addLabel('', () => [-.56, .1, -.12], parts, () => 'Pump' + (S.pump ? ' · running' : ''));
+  addLabel('', () => [.45, .4, .21], parts, () => 'Valve bank · ' + NG + ' valves, one per cell group');
+  addLabel('', () => [-.3, .25, .3], parts, () => 'Air-pressure sensor');
+  addLabel('', () => [-.88, .2, .2], parts, () => 'Controller');
+  addLabel('', () => [-.84, .34, -.17], parts, () => 'Battery ' + Math.round(S.battery) + '%');
+  addLabel('', () => [-1.07, PLAT + .8, .36], () => parts() || xray && explode < .5, () => 'Light + buzzer');
+  addLabel('', () => [.35, TOP0 + .02 + explode * .28, -.42], () => explode > .5, () => 'Pressure-map sheet · reads all ' + N + ' cells');
+  addLabel('', () => [.35, TOP0 + .02 + explode * .42, -.5], () => explode > .5, () => 'Quilted cover');
+  addLabel('', () => [-.5, .3, .2], () => explode > .5, () => 'Pump, ' + NG + ' valves, controller, battery');
+  addLabel('', () => [.55, PLAT + FOAM + CH + explode * .15, .5], () => explode > .5, () => N + ' air cells · ' + NG + ' valve groups');
+  addLabel('', () => [-.08, cellTop(V.shtC[0]) + .03 + explode * .15, .3], () => explode > .5 || xray && mcShow(), () => 'Temp + humidity ' + S.mc.temp.toFixed(1) + ' °C · ' + Math.round(S.mc.rh) + '%');
+  V.flashL = addLabel('big', () => { const s = SITES[S.flash ? S.flash.f : ZSAC]; return [s.x, PLAT + .46, s.z * .5]; }, () => S.flash && realT < S.flash.until, () => S.flash ? esc(S.flash.text) : '');
+  const noFlash = () => !(S.flash && realT < S.flash.until);
+  const jobIn = id => { const J = jobOf(SI[id]); return J && ['relief', 'rest'].includes(J.mode); };
+  V.gapL = addLabel('info', () => [HIPX - .08, PLAT + .32, .02], () => curView === 'side' && jobIn('sac') && noFlash() && SOL.gap.sacrum > .004,
+    () => 'Sacrum off-loaded · ' + (SOL.gap.sacrum * 100).toFixed(1) + ' cm clearance');
+  V.tiltL = addLabel('info', () => [.3, PLAT + .5, 0], () => Math.abs(S.bedTilt) > 3 && noFlash() && curView !== 'air',
+    () => 'Mattress tilt ' + Math.round(Math.abs(S.bedTilt)) + '° ' + (S.bedTilt > 0 ? 'left' : 'right') + ' · a smooth slope, no pillows, no lifting');
+  V.heelL = addLabel('info', () => [.8, PLAT + .4, .1], () => curView === 'heels' && (jobIn('heL') || jobIn('heR')) && noFlash(),
+    () => { const g = [jobIn('heL') ? SOL.gap.heelL : null, jobIn('heR') ? SOL.gap.heelR : null].filter(v => v !== null); const m = Math.max(...g); return m > .003 ? 'Heels clear by ' + (m * 100).toFixed(1) + ' cm' : 'Heel cells softened, heels sinking in'; });
+  V.elbowL = addLabel('info', () => { const s = SITES[jobIn('elL') ? SI.elL : SI.elR]; return [s.x + .12, TOP0 + .13, s.z * 1.25]; }, () => curView === 'elbow' && (jobIn('elL') || jobIn('elR')) && noFlash(),
+    () => { const s = SITES[jobIn('elL') ? SI.elL : SI.elR]; return 'Only the cell under the elbow · ' + ((TOP0 - cellTop(s.core[0])) * 100).toFixed(1) + ' cm dip'; });
+}
+let v3;
+function drawLabels() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight; if (!v3) v3 = new THREE.Vector3();
+  LB.forEach(L => {
+    if (!L.show()) { if (L.el.style.display !== 'none') L.el.style.display = 'none'; return; }
+    v3.set(...L.pos()).project(cam);
+    if (v3.z > 1) { L.el.style.display = 'none'; return; }
+    L.el.style.display = 'block';
+    const html = L.text(); if (L.last !== html) { L.el.innerHTML = html; L.last = html; }
+    if (L === V.flashL) L.el.className = 'lb big ' + (S.flash ? S.flash.cls : '');
+    L.el.style.transform = 'translate(' + Math.round((v3.x * .5 + .5) * w) + 'px,' + Math.round((-v3.y * .5 + .5) * h) + 'px) translate(-50%,-100%)';
+  });
+}
+let rc, mouse, lastHover = 0;
+function onHover(e) {
+  if (!gl3 || performance.now() - lastHover < 40) return; lastHover = performance.now();
+  if (!rc) { rc = new THREE.Raycaster(); mouse = new THREE.Vector2(); }
+  const r = R.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  rc.setFromCamera(mouse, cam);
+  const hit = rc.intersectObjects(V.hover.filter(m => m.visible && (m.material.opacity === undefined || m.material.opacity > .2) && isShown(m)), false)[0];
+  const tip = $('tip');
+  if (!hit) { tip.style.display = 'none'; return; }
+  const t = hit.object.userData.tip; tip.innerHTML = typeof t === 'function' ? t(hit) : esc(t); tip.style.display = tip.innerHTML ? 'block' : 'none';
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 270) + 'px'; tip.style.top = (e.clientY - r.top + 16) + 'px';
+}
+function isShown(m) { let o = m; while (o) { if (o.visible === false) return false; o = o.parent; } return true; }
+
+/* per-frame 3D update */
+function heatColor(p, out) {
+  if (!V.cNeutral) V.cNeutral = new THREE.Color(0xcfe0f0);
+  if (p < .6) return out.copy(V.cNeutral).lerp(V.cOk, p / .6 * .5);
+  if (p < 1) return out.copy(V.cOk).lerp(V.cWarn, (p - .6) / .4);
+  return out.copy(V.cWarn).lerp(V.cBad, clamp((p - 1) / .08 + .5, 0, 1));
+}
+let cA, cB, cW, cG;
+function update3D(dt) {
+  if (!cA) { cA = new THREE.Color(); cB = new THREE.Color(); cW = new THREE.Color(0xffffff); cG = new THREE.Color(0x9aa1a8); }
+  const lim = thr();
+  explode += (explodeT - explode) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 3));
+  const E = explode, tc = V.tc, pct = V.pct;
+
+  // cells: height from their group's air, colour from the pressure the sheet reads over them
+  for (let i = 0; i < N; i++) {
+    const g = S.g[gOf[i]], h = cellH(g.f); tc[i] = PLAT + FOAM + h + COVER; pct[i] = isNaN(S.out[i]) ? 0 : S.out[i] / lim;
+    V.M4.makeScale(1, h, 1); V.M4.setPosition(CELLS[i].x, PLAT + FOAM + E * .15, CELLS[i].z); V.cellsIM.setMatrixAt(i, V.M4);
+    if (isNaN(S.out[i])) V.cc.copy(cG); else heatColor(pct[i], V.cc);
+    if (g.state === 'soft') V.cc.lerp(V.cAir, .62); else if (g.state === 'firm') V.cc.lerp(cW, .25);
+    V.cellsIM.setColorAt(i, V.cc);
+  }
+  V.cellsIM.instanceMatrix.needsUpdate = true; V.cellsIM.instanceColor.needsUpdate = true;
+  V.walls.position.y = E * .15;
+  V.cellsIM.visible = V.walls.visible = xray || E > .02;   // under an opaque cover the cells can't be seen anyway
+  V.sht.forEach((m, k) => { m.position.y = tc[V.shtC[k]] + .003 + E * .15; });
+  V.sheet.position.y = TOP0 - COVER * .5 + E * .28; V.sheet.material.opacity = smooth(.03, .5, E) * .92; V.sheet.visible = E > .03;
+
+  // the surface the body rests on: blended cell tops (foam at the edges, rolled down at the border)
+  for (let j = 0; j < CVN; j++) {
+    let ws = 0, ys = 0, ps = 0;
+    for (let q = 0; q < 7; q++) { const i = V.nbI[j * 7 + q]; if (i < 0) break; const w = V.nbW[j * 7 + q]; ws += w; ys += w * tc[i]; ps += w * pct[i]; }
+    const fw = V.foamW[j];
+    HB[j] = lerp(ys / ws, PLAT + .002, V.edge[j]); V.pp[j] = ps / ws * (1 - fw);
+  }
+
+  // body settles: skeleton heights from the gravity/joint-limit solve
+  solveBody();
+  const sp = SOL.spine, yS = x => interpY(sp, x), yL = x => interpY(SOL.yL, x), yR = x => interpY(SOL.yR, x);
+  const a = (x0, x1) => -Math.atan2(yS(x1) - yS(x0), x0 - x1);
+  const B = V.pat.B;
+  const aP = a(0, -.12), a1 = a(-.12, -.26), a2 = a(-.26, -.40), a3 = a(-.40, -.56), a4 = a(-.56, -.65), a5 = a(-.65, -.8);
+  B.pelvis.position.y = yS(0); B.pelvis.rotation.z = aP;
+  B.spine1.rotation.z = a1 - aP; B.spine2.rotation.z = a2 - a1; B.chest.rotation.z = a3 - a2; B.neck.rotation.z = a4 - a3; B.head.rotation.z = a5 - a4;
+  [['L', yL, 0], ['R', yR, 1]].forEach(([s, yf, ai]) => {
+    const hip = yS(0) - .01, knee = yf(.42), ankle = yf(.83);
+    const bt = Math.atan2(knee - hip, .42), bs = Math.atan2(ankle - knee, .41);
+    B['thigh' + s].rotation.z = bt - aP; B['shin' + s].rotation.z = bs - bt;
+    const sh = yS(-.51) - .01, arm = SOL.arm[ai];
+    const elbow = Math.max(arm.e, sh - .07), wrist = Math.max(arm.h, elbow - .05);
+    const ba = Math.atan2(elbow - sh, .28), bf = Math.atan2(wrist - elbow, .25);
+    B['arm' + s].rotation.z = ba - a3; B['fore' + s].rotation.z = bf - ba;
+  });
+  const th = S.tilt * Math.PI / 180, p = S.presence, pivot = surfMid(HIPX - .08);
+  V.patOut.position.set(0, pivot + Math.sin((1 - p) * Math.PI) * .2 + E * .7, (1 - p) * 1.05);
+  V.patIn.position.y = -pivot; V.patOut.rotation.x = -th;
+  const pa = (xray ? .4 : 1) * (E > .05 ? lerp(1, .25, E) : 1) * smooth(0, .5, p);
+  V.pat.mat.opacity = pa; V.pat.mat.depthWrite = pa > .9; V.patOut.visible = pa > .01;
+
+  // cover: drapes over the cells, honeycomb seams and slightly domed cells, dents where the body presses
+  const dents = SOL.dents, tilted = Math.abs(S.selfRoll) > 4, dk = smooth(.5, 1, p);
+  const pos = V.cover.geometry.attributes.position, col = V.cover.geometry.attributes.color;
+  for (let j = 0; j < CVN; j++) {
+    const x = V.cx[j], z = V.cz[j], flat = (1 - V.edge[j]) * (1 - V.foamW[j]);
+    let y = HB[j] + (V.dome[j] * .0045 - V.seam[j] * .007) * flat, dmax = 0;
+    for (let q = 0; q < dents.length; q++) { const d = dents[q]; if (d.dep <= 0) continue; const ux = (x - d.x) / d.rx, uz = (z - d.z) / d.rz, r2 = ux * ux + uz * uz; if (r2 < 4) dmax = Math.max(dmax, d.dep * Math.exp(-r2 * 1.2)); }
+    pos.setY(j, y - dmax * dk + E * .42);
+    const w = smooth(.72, 1, V.pp[j]) * .55 * (1 - V.edge[j]);
+    heatColor(V.pp[j], cA); cB.copy(cW).lerp(cA, w); col.setXYZ(j, cB.r, cB.g, cB.b);
+  }
+  pos.needsUpdate = true; col.needsUpdate = true; V.cover.geometry.computeVertexNormals();
+  V.coverMat.opacity = xray ? .14 : 1; V.coverMat.depthWrite = !xray;
+
+  // pressure spots (seen in X-ray)
+  V.spots.forEach((m, k) => {
+    const d = dents[k];
+    if (!d || !xray || tilted || p < .9 || d.dep <= .001) { m.visible = false; return; }
+    const ci = cellAt(d.x, d.z), pr = ci < 0 ? 0 : pct[ci];
+    m.visible = true; m.position.set(d.x, surfAt(d.x, d.z) + .004 + E * .42, d.z); m.scale.set(d.rx * 2.2, d.rz * 2.2, 1);
+    heatColor(Math.max(pr, .95), m.material.color); m.material.opacity = clamp(d.dep / .02, .35, .95);
+  });
+
+  // nurse
+  V.nurseG.visible = S.nurse > .01; V.nurse.mat.opacity = S.nurse; V.nurse.mat.depthWrite = S.nurse > .95;
+  V.nurseG.position.z = -1.0 - (1 - S.nurse) * .5;
+  const reach = S.nurseReach * smooth(.3, 1, S.nurse), NB = V.nurse.B;
+  ['L', 'R'].forEach(s => { NB['arm' + s].rotation.z = .12 + reach * 1.05; NB['fore' + s].rotation.z = .2 + reach * .35; });
+  NB.spine2.rotation.z = -reach * .12; NB.neck.rotation.z = -.15 - reach * .15;
+
+  // air system
+  S.g.forEach((g, gi) => { V.cc.set(g.filling ? 0x1f78d1 : g.venting || g.leaking ? 0xb8c6d3 : 0x8d97a2); V.valveCaps.setColorAt(gi, V.cc); });
+  V.valveCaps.instanceColor.needsUpdate = true;
+  V.fan.rotation.y += S.pump ? dt * 25 : 0;
+  V.led.material.color.set(S.mains ? 0x35d06a : 0xf4b942);
+  V.batt.scale.x = Math.max(.02, S.battery / 100); V.batt.position.x = -.84 - .1 * (1 - S.battery / 100);
+  V.batt.material.color.set(S.battery > 30 ? 0x35d06a : 0xe23b3b);
+
+  // light + buzzer
+  const sev = S.alerts.some(x => x.sev === 'red') ? 2 : S.alerts.length ? 1 : 0;
+  const bc = sev === 2 ? V.cBad : sev === 1 ? V.cWarn : V.cOk;
+  const pulse = sev === 2 && !reduceMotion ? .55 + .45 * Math.max(0, Math.sin(realT * Math.PI * 2)) : 1;
+  V.beaconMat.color.copy(bc); V.beaconMat.emissive.copy(bc); V.beaconMat.emissiveIntensity = .9 * pulse;
+  V.beaLight.color.copy(bc); V.beaLight.intensity = (sev ? .9 : .35) * pulse;
+  V.rings.forEach((r, k) => { const ph = (realT + k * .5) % 1; r.material.opacity = sev === 2 && !reduceMotion ? (1 - ph) * .8 : 0; r.scale.setScalar(1 + ph * 3.5); });
+  const dim = S.mains ? 1 : .45;
+  V.sun.intensity = .78 * dim; V.hemi.intensity = (V.dark ? .5 : .62) * (S.mains ? 1 : .6); V.fillL.intensity = .35 * dim;
+
+  updateParticles(dt);
+  if (camTween) {
+    camTween.t += dt / camTween.d; const k = clamp(camTween.t, 0, 1), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    cam.position.lerpVectors(camTween.p0, camTween.p1, e); ctl.target.lerpVectors(camTween.t0, camTween.t1, e);
+    if (k >= 1) camTween = null;
+  }
+  ctl.update(); R.render(scene, cam); drawLabels();
+}
+let pv;
+function updateParticles(dt) {
+  if (!pv) pv = new THREE.Vector3();
+  S.g.forEach((g, gi) => {
+    const v = VPOS[gi];
+    if (g.filling && Math.random() < dt * 9) V.fillP.push({ i: gi, u: 0 });
+    if (g.venting && Math.random() < dt * 14) V.outP.push({ x: v.x, y: .375, z: v.z, vx: (Math.random() - .5) * .08, vy: .22 + Math.random() * .1, vz: .25 + Math.random() * .1, life: .9 });
+    if (g.leaking && Math.random() < dt * 14) V.outP.push({ x: GRP[gi].x + (Math.random() - .5) * .05, y: PLAT + .08, z: .47, vx: (Math.random() - .5) * .05, vy: .05, vz: .3 + Math.random() * .1, life: .8 });
+  });
+  V.fillP = V.fillP.filter(q => (q.u += dt * .6) < 1).slice(-580);
+  V.outP = V.outP.filter(q => { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; return q.life > 0; }).slice(-480);
+  const fa = V.pFill.geometry.attributes.position;
+  V.fillP.forEach((q, j) => { V.paths[q.i].getPoint(q.u, pv); fa.setXYZ(j, pv.x, pv.y, pv.z); });
+  V.pFill.geometry.setDrawRange(0, V.fillP.length); fa.needsUpdate = true;
+  const oa = V.pOut.geometry.attributes.position;
+  V.outP.forEach((q, j) => oa.setXYZ(j, q.x, q.y, q.z));
+  V.pOut.geometry.setDrawRange(0, V.outP.length); oa.needsUpdate = true;
+}
+
+
+/* ---------------- the nurse's phone app ---------------- */
+let tab = 'bed', pushTimer = 0;
+const SAMPLE_BEDS = [['Bed 9', 'Tilted right · every cell under the limit', 'blue'], ['Bed 10', 'On back · every cell under the limit', ''], ['Bed 11', 'Easing pressure: right heel', 'blue'], ['Bed 14', 'On back · every cell under the limit', '']];
+const SCR = { bed: 'sBed', ward: 'sWard', alerts: 'sAlerts', shift: 'sShift' };
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.scrn').forEach(s => s.classList.toggle('on', s.id === SCR[t]));
+  $('pbody').scrollTop = 0;
+}
+function pushNote(title, detail) {
+  const p = $('push'); if (!p) return;
+  p.innerHTML = '<div class="w"><span>KarvatAlert · Bed 12</span><span>now</span></div><b>' + esc(title) + '</b><span>' + esc(detail) + '</span>';
+  p.classList.add('on'); clearTimeout(pushTimer); pushTimer = setTimeout(() => p.classList.remove('on'), 4500);
+}
+// pressure map: the mattress seen from above, head at the top, the patient's left on the right
+const MK = 178, MX = z => 110 - z * MK, MY = x => 8 + (x + 1) * MK;
+function buildPhone() {
+  $('braden').innerHTML = Array.from({ length: 18 }, (_, i) => i + 6).map(v => '<option value="' + v + '"' + (v === S.braden ? ' selected' : '') + '>' + v + '</option>').join('');
+  const rr = HR - .005;
+  const pts = c => Array.from({ length: 6 }, (_, k) => { const a = k * Math.PI / 3; return MX(c.z + rr * Math.sin(a)).toFixed(1) + ',' + MY(c.x + rr * Math.cos(a)).toFixed(1); }).join(' ');
+  const cells = CELLS.map((c, i) => '<polygon id="mc' + i + '" points="' + pts(c) + '" fill="#e9eef3"/>').join('');
+  const bx = x => MY(HIPX + x), bz = z => MX(z);
+  const body = '<g fill="none" stroke="#4d5966" stroke-width="1.1">' +
+    '<ellipse cx="110" cy="' + bx(-.765) + '" rx="' + (.084 * MK) + '" ry="' + (.106 * MK) + '"/>' +
+    '<path d="M' + bz(.19) + ' ' + bx(-.5) + ' Q' + bz(.2) + ' ' + bx(-.55) + ' 110 ' + bx(-.56) + ' Q' + bz(-.2) + ' ' + bx(-.55) + ' ' + bz(-.19) + ' ' + bx(-.5) + ' L' + bz(-.146) + ' ' + bx(-.2) + ' L' + bz(-.18) + ' ' + bx(.04) + ' L' + bz(-.17) + ' ' + bx(.14) + ' L' + bz(.17) + ' ' + bx(.14) + ' L' + bz(.18) + ' ' + bx(.04) + ' L' + bz(.146) + ' ' + bx(-.2) + ' Z"/>' +
+    [-1, 1].map(s => '<path d="M' + bz(s * .2) + ' ' + bx(-.52) + ' L' + bz(s * .225) + ' ' + bx(-.23) + ' L' + bz(s * .235) + ' ' + bx(.14) + '"/>' +
+      '<path d="M' + bz(s * .09) + ' ' + bx(.14) + ' L' + bz(s * .1) + ' ' + bx(.88) + '"/>').join('') + '</g>';
+  $('map').innerHTML = '<rect x="' + MX(.47) + '" y="4" width="' + (.94 * MK) + '" height="364" rx="12" fill="#f4f6f9" stroke="#d6dde5"/>' + cells + '<g opacity=".28">' + body + '</g>' +
+    '<text x="' + (MX(.47) + 4) + '" y="366" font-size="9" fill="#5c6672">R</text><text x="' + (MX(-.47) - 10) + '" y="366" font-size="9" fill="#5c6672">L</text>';
+  $('wardOthers').innerHTML = SAMPLE_BEDS.map(([b, s, c]) => '<div class="bed"><i class="dot ' + c + '"></i><div><b>' + b + '</b><span>' + s + '</span></div></div>').join('');
+}
+// pressure-map colours: no contact, light, ok, nearing the limit, over it
+const RAMP = [[0, [233, 238, 243]], [.15, [204, 225, 244]], [.45, [184, 226, 196]], [.72, [214, 234, 150]], [.9, [246, 214, 139]], [1, [242, 166, 166]], [1.2, [226, 104, 104]]];
+function rampCol(p) {
+  let k = 1; while (k < RAMP.length - 1 && p > RAMP[k][0]) k++;
+  const [p0, c0] = RAMP[k - 1], [p1, c1] = RAMP[k], t = clamp((p - p0) / (p1 - p0), 0, 1);
+  return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * t)).join(',') + ')';
+}
+const siteList = js => [...new Set(js.map(J => SITES[J.f].n.toLowerCase()))].join(', ');
+function bedStatus() {
+  const red = S.alerts.find(a => a.sev === 'red'), amb = S.alerts.find(a => a.sev !== 'red');
+  if (red) return ['red', red.title];
+  if (S.jobs.length) {
+    const a = S.jobs.filter(J => J.mode === 'relief'), r = S.jobs.filter(J => J.mode === 'rest'), f = S.jobs.filter(J => J.mode === 'refill');
+    return ['blue', a.length ? 'Easing pressure: ' + siteList(a) : r.length ? 'Off-loaded, resting: ' + siteList(r) : 'Refilling, re-checking: ' + siteList(f)];
+  }
+  if (amb) return ['amber', amb.title];
+  if (S.tiltDir) return ['blue', 'Tilted ' + (S.tiltDir > 0 ? 'left ' : 'right ') + Math.round(Math.abs(S.bedTilt)) + '° by the mattress'];
+  return ['', 'Every cell under ' + thr() + ' mmHg'];
+}
+let lastPhone = -1;
+function updatePhone(force) {
+  if (!force && realT - lastPhone < .15) return; lastPhone = realT;
+  const T = thr();
+  $('limit').textContent = T;
+  $('pPos').textContent = S.presence < .5 ? 'Out of bed' : Math.abs(S.tilt) < 4 ? 'On back' : (S.tilt > 0 ? 'Tilted left ' : 'Tilted right ') + Math.round(Math.abs(S.tilt)) + '°';
+  $('pTL').classList.toggle('on', S.tiltDir > 0); $('pTF').classList.toggle('on', S.tiltDir === 0); $('pTR').classList.toggle('on', S.tiltDir < 0);
+  const [cls, txt] = bedStatus(); const st = $('pStat'); st.className = 'stat ' + cls; st.textContent = txt;
+  $('w12d').className = 'dot ' + cls; $('w12s').textContent = txt;
+  for (let i = 0; i < N; i++) {
+    const v = S.out[i], g = S.g[gOf[i]], el = $('mc' + i);
+    el.setAttribute('fill', isNaN(v) ? '#c9ced4' : S.presence < .3 ? 'rgb(233,238,243)' : rampCol(v / T));
+    el.setAttribute('stroke', g.state === 'soft' ? '#1769c9' : g.state === 'firm' ? '#7aa7d9' : '#fff');
+    el.setAttribute('stroke-width', g.state === 'soft' ? 2 : g.state === 'firm' ? 1.2 : .8);
+  }
+  const hot = S.jobs.map(J => { const s = SITES[J.f], p = jobMax(J); return '<div class="hs"><i></i><b>' + esc(s.n) + '</b><span>' + Math.round(J.before) + ' → ' + Math.round(p) + ' mmHg · ' + (J.mode === 'relief' ? 'easing' : J.mode === 'rest' ? 'resting' : 're-checking') + '</span></div>'; });
+  let top = -1; SITES.forEach((s, f) => { if (!isNaN(S.site[f]) && (top < 0 || S.site[f] > S.site[top])) top = f; });
+  $('pHot').innerHTML = hot.length ? '<div class="h3" style="margin:0 0 2px">Hotspots</div>' + hot.join('') :
+    S.presence < .3 ? '<div class="none" style="padding:0">No one on the bed.</div>' : '<div class="none" style="padding:0">No hotspots. Highest: <b style="color:#14181d">' + esc(SITES[top].n) + ' ' + Math.round(S.site[top]) + ' mmHg</b></div>';
+  const w = has('wet') || has('warm'), hw = has('heelwet') || has('heelwarm');
+  $('pMicro').innerHTML = '<div' + (w ? ' class="w"' : '') + '>Under sacrum<b>' + S.mc.temp.toFixed(1) + ' °C · ' + Math.round(S.mc.rh) + '%</b></div><div' + (hw ? ' class="w"' : '') + '>Under heels<b>' + S.mc.heelTemp.toFixed(1) + ' °C · ' + Math.round(S.mc.heelRh) + '%</b></div>';
+  const K = S.kpi;
+  $('pKpi').innerHTML = [[K.eased, 'Hotspots eased'], [K.alerts, 'Nurse alerts'], [K.tilts, 'Tilts'], [K.repos, 'Repositions'], [K.skin, 'Skin checks'], [K.pads, 'Pad changes']]
+    .map(([v, k]) => '<div><b>' + v + '</b><span>' + k + '</span></div>').join('');
+  const n = S.alerts.length, bd = $('badge'); bd.textContent = n; bd.style.display = n ? 'block' : 'none';
+  if (alertsDirty) {
+    alertsDirty = false;
+    const list = S.alerts.slice().sort((a, b) => (a.sev === 'red' ? 0 : 1) - (b.sev === 'red' ? 0 : 1));
+    $('pAlerts').innerHTML = list.length ? list.map(a => '<div class="al ' + (a.sev === 'red' ? 'red' : '') + '"><div class="t">' + esc(a.title) + '</div><div class="d">Bed 12 · ' + esc(a.detail) + '</div><div class="a">' + a.acts.map(([l, f]) => '<button data-act="' + f + '" data-id="' + a.id + '">' + esc(l) + '</button>').join('') + '</div></div>').join('') : '<div class="none">No active alerts.</div>';
+  }
+  if (logDirty) {
+    logDirty = false;
+    const li = e => '<li><i class="' + e.c + '"></i><span>' + esc(e.m) + '</span></li>';
+    const rev = S.log.slice().reverse();
+    $('pLog').innerHTML = rev.map(li).join(''); $('pRecent').innerHTML = rev.slice(0, 4).map(li).join('');
+  }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { setTab(t.dataset.tab); return; }
+  const b = e.target.closest('[data-act]'); if (b) { const f = ACTS[b.dataset.act]; if (f) f(b.dataset.id); }
+});
+$('push').addEventListener('click', () => { $('push').classList.remove('on'); setTab('alerts'); });
+
+/* ---------------- recorded scenarios ---------------- */
+const PZ = (...a) => () => { S.push = []; for (let k = 0; k < a.length; k += 2) S.push.push({ f: SI[a[k]], v: a[k + 1] }); };
+const md = id => { const J = jobOf(SI[id]); return J ? J.mode : 'normal'; };
+const all = (m, ...ids) => () => ids.every(id => md(id) === m);
+const SCEN = [
+  { t: 'Sacrum pressure builds up', d: 'Only the cells under it dip', steps: [
+    { c: 'A patient lies still on their back. Inside the cover is a honeycomb of ' + N + ' small air cells, and a thin sheet reads the pressure over every one. Everything is under this patient\'s limit of 30 mmHg.', d: 5, v: 'overview', x: true },
+    { c: 'The patient slides down the bed: the sacrum takes 38 mmHg. That weight came off the rest of the body, so every other spot gets a little lighter.', d: 4.5, v: 'side', r: PZ('sac', 38) },
+    { c: 'The bed lets air out of only the few cells under the sacrum and firms up the ring of cells around them a little.', d: 3, v: 'side', w: all('rest', 'sac') },
+    { c: 'Sacrum down to 20 mmHg or less. The ring around it carries more, still under the limit. The rest of the mattress hasn\'t moved.', d: 5, v: 'overview', x: true },
+    { c: 'Those cells rest: about 30 minutes in the real bed, a few seconds here. Meanwhile the patient settles.', d: 2, v: 'overview', w: all('refill', 'sac') },
+    { c: 'The cells refill slowly and the bed re-checks the sacrum. Back to normal.', d: 3, v: 'overview', w: all('normal', 'sac') }
+  ] },
+  { t: 'Pressure on the elbow', d: 'One cell responds', steps: [
+    { c: 'Elbows are small and bony. Each elbow rests on a single cell with its own valve.', d: 4, v: 'elbow', x: true },
+    { c: 'The patient leans on the left elbow: 38 mmHg. Everywhere else gets a little lighter.', d: 4, v: 'elbow', x: true, r: PZ('elL', 38) },
+    { c: 'Only the cell under the elbow softens, a dip of about 3 cm, and the cells around it firm up a little. The arm settles; the back and pelvis don\'t move.', d: 4, v: 'elbow', w: all('rest', 'elL') },
+    { c: 'Left elbow down to about 11 mmHg. The cells around it take that weight, well under the limit.', d: 4, v: 'elbow', x: true },
+    { c: 'After the rest the cell refills and the bed re-checks. Back to normal.', d: 3, v: 'overview', w: all('normal', 'elL') }
+  ] },
+  { t: 'Heels under pressure', d: 'Each heel gets its own dip', steps: [
+    { c: 'Heels are small and bony, so even a little weight there means high pressure. Each heel rests on its own cell.', d: 4, v: 'heels' },
+    { c: 'The legs straighten and more weight lands on both heels: 38 mmHg.', d: 3.5, v: 'heels', r: PZ('heL', 38, 'heR', 38) },
+    { c: 'The cell under each heel softens and the cells around the ankles and calves firm up a little.', d: 3.5, v: 'heels', w: all('rest', 'heL', 'heR') },
+    { c: 'Heel pressure is down to about 14 mmHg. The ankles and calves carry that weight instead, still under the limit.', d: 4.5, v: 'heels', x: true },
+    { c: 'After the rest the heel cells refill slowly and the bed re-checks. Back to normal.', d: 3, v: 'overview', w: all('normal', 'heL', 'heR') }
+  ] },
+  { t: 'Two spots at once', d: 'Each with its own ring', steps: [
+    { c: 'Several spots can need help at the same time. The bed handles each one on its own.', d: 3.5, v: 'top', x: true },
+    { c: 'The right elbow reaches 36 mmHg and the left heel 37 mmHg.', d: 4, v: 'top', x: true, r: PZ('elR', 36, 'heL', 37) },
+    { c: 'Two small dips at the same time, each with its own ring of firmer cells. Nothing else changes.', d: 3.5, v: 'top', x: true, w: all('rest', 'elR', 'heL') },
+    { c: 'Both are down to about 10 to 15 mmHg, well under the limit.', d: 4, v: 'top', x: true },
+    { c: 'Each rests, refills and is re-checked on its own. Back to normal.', d: 3, v: 'overview', w: all('normal', 'elR', 'heL') }
+  ] },
+  { t: 'Relief isn\'t enough', d: 'The phone asks the nurse to tilt', steps: [
+    { c: 'A heavier patient slides down: the sacrum takes 44 mmHg.', d: 3.5, v: 'side', r: () => { S.sink = true; S.push = [{ f: ZSAC, v: 44 }]; } },
+    { c: 'The bed softens the cells under the sacrum, but the body sinks with them, so the pressure stays above the limit.', d: 3, v: 'side', w: () => has('tilt') },
+    { c: 'The bed doesn\'t pretend. The nurse\'s phone gets an alert: tilt the patient.', d: 4, v: 'overview', r: () => setTab('alerts') },
+    { c: 'The nurse taps Tilt left. Cells deflate gradually towards the left and inflate towards the right: a smooth slope that rolls the patient about 15°. No lifting, no pillows.', d: 3.5, v: 'foot', r: () => setTilt(1, 'nurse, from the phone'), w: () => !S.tiltPending },
+    { c: 'The sacrum drops below the limit. The left buttock and shoulder carry more, still under it. The phone asks for a skin check.', d: 4.5, v: 'foot', r: () => setTab('bed') },
+    { c: 'The nurse checks the skin and taps Skin checked.', d: 3.5, v: 'overview', r: actSkin },
+    { c: 'Once the patient has settled, the nurse levels the mattress from the phone. Back to normal.', d: 3.5, v: 'overview', r: () => { S.sink = false; setTilt(0, 'nurse, from the phone'); }, w: () => !S.tiltPending }
+  ] },
+  { t: 'Weight on the left shoulder blade', d: 'Only the cells under it respond', steps: [
+    { c: 'The patient leans towards their left side.', d: 3, v: 'overview' },
+    { c: 'More weight on the left shoulder blade: 36 mmHg. The rest of the body gets a little lighter.', d: 3.5, v: 'overview', x: true, r: PZ('scL', 36) },
+    { c: 'Only the cell pairs under the shoulder blade soften. The cells around them firm up a little and take the weight.', d: 3, v: 'overview', x: true, w: all('rest', 'scL') },
+    { c: 'Left shoulder blade down to about 16 mmHg. The cells around it carry more, still under the limit.', d: 4, v: 'overview', x: true },
+    { c: 'After the rest the cells refill and the bed re-checks. Back to normal.', d: 3, v: 'overview', w: all('normal', 'scL') }
+  ] },
+  { t: 'Wet pad', d: 'Humidity under the sacrum', steps: [
+    { c: 'A temperature and humidity sensor sits under the sacrum, and another under the heels.', d: 3.5, v: 'overview', x: true },
+    { c: 'Sweat or incontinence: humidity under the sacrum climbs to 85%.', d: 4, v: 'overview', r: () => { S.mcT.rh = 85; } },
+    { c: 'The bedside light turns amber and the nurse\'s phone says: change the pad.', d: 4, v: 'overview' },
+    { c: 'The nurse changes the pad and taps Pad changed. Humidity drops back to normal.', d: 4.5, v: 'overview', r: actPad }
+  ] },
+  { t: 'Skin warming', d: 'An early warning sign', steps: [
+    { c: 'The same sensor tracks skin temperature under the sacrum.', d: 3, v: 'overview', x: true },
+    { c: 'The skin there warms up to 1.8 °C above this patient\'s normal.', d: 4.5, v: 'overview', r: () => { S.mcT.temp = 35.0; } },
+    { c: 'Warmth can come before visible damage, so the phone asks for a skin check.', d: 4, v: 'overview' },
+    { c: 'The nurse checks the skin and taps Skin checked. The check is logged.', d: 4.5, v: 'overview', r: () => { actSkin(); S.mcT.temp = 33.4; } }
+  ] },
+  { t: 'Patient leaves the bed', d: 'Fall-risk alert', steps: [
+    { c: 'At night, the patient tries to get out of bed alone.', d: 3, v: 'overview' },
+    { c: 'Every cell loses its load at once.', d: 4, v: 'overview', r: () => EV.exit(true) },
+    { c: 'The phone raises a fall-risk alert straight away.', d: 4, v: 'overview' },
+    { c: 'The nurse helps the patient back. The alert clears and readings return.', d: 4.5, v: 'overview', r: actBack }
+  ] },
+  { t: 'A cell group loses air', d: 'Leak detection', steps: [
+    { c: 'Every cell group should hold its air between commands.', d: 3, v: 'overview', x: true },
+    { c: 'The cells under the right thigh start leaking.', d: 5, v: 'overview', x: true, r: () => EV.leak(true) },
+    { c: 'The pump tops them up, and the phone reports a possible leak.', d: 4, v: 'overview', x: true },
+    { c: 'After a repair, the cells hold their air again.', d: 4, v: 'overview', r: actLeak }
+  ] },
+  { t: 'Power cut', d: 'Cells keep their air', steps: [
+    { c: 'Under the bed: the pump, a bank of ' + NG + ' valves (one per cell group), the controller and a backup battery.', d: 4, v: 'air' },
+    { c: 'Mains power fails. The valves stay shut, so every cell keeps its air.', d: 4.5, v: 'air', r: () => EV.power(true) },
+    { c: 'The battery keeps sensing and alarms running, and the phone shows the bed is on battery.', d: 4, v: 'overview' },
+    { c: 'Power returns and the battery recharges.', d: 4, v: 'overview', r: actPower }
+  ] },
+  { t: 'Sheet fault', d: 'Bad readings are ignored', steps: [
+    { c: 'The pressure-map sheet reads every cell.', d: 3, v: 'overview', x: true },
+    { c: 'A strip of the sheet under the left calf starts sending readings that make no sense.', d: 4, v: 'overview', x: true, r: () => EV.fault(true) },
+    { c: 'The bed flags it and ignores those readings instead of acting on them.', d: 4, v: 'overview', x: true },
+    { c: 'Once the sheet is reconnected, readings are back to normal.', d: 4, v: 'overview', r: actFault }
+  ] },
+  { t: 'Pump stuck on', d: 'Over-pressure guard', steps: [
+    { c: 'Each cell group has a safe maximum pressure.', d: 3, v: 'overview', x: true },
+    { c: 'A pump fault keeps pumping air into the cells under the left shoulder blade.', d: 5, v: 'overview', x: true, r: () => EV.stuck(true) },
+    { c: 'At 45 mmHg the guard cuts the pump and vents those cells back to normal. The phone asks for a service.', d: 4.5, v: 'overview' }
+  ] }
+];
+let PL = null;   // { i, k, t, playing, all }
+function calmState(keepLog) {
+  const keep = keepLog ? { log: S.log, kpi: S.kpi } : null;
+  freshState(); if (keep) Object.assign(S, keep);
+  S.log.push({ c: 'info', m: '—' }); logDirty = true;
+}
+function playScenario(i, all) {
+  if (i >= SCEN.length) { stopPlayer(); return; }
+  calmState(!!(PL && PL.all && all));
+  PL = { i, k: -1, t: 0, playing: true, all: !!all };
+  setMode('scen'); renderList(); setTab('bed');
+  log('Scenario: ' + SCEN[i].t, 'info');
+  nextStep();
+}
+function applyStep(st) { if (st.r) st.r(); }
+function nextStep() {
+  const sc = SCEN[PL.i]; PL.k++; PL.t = 0;
+  if (PL.k >= sc.steps.length) {
+    if (PL.all && PL.i + 1 < SCEN.length) { playScenario(PL.i + 1, true); return; }
+    PL.k = sc.steps.length - 1; PL.t = sc.steps[PL.k].d; PL.playing = false; showCap(); return;
+  }
+  const st = sc.steps[PL.k];
+  setView(st.v || 'overview'); setXray(!!st.x); setExplode(false);
+  applyStep(st); showCap();
+}
+function goStep(k) {   // jump: replay earlier steps without drawing, then show step k
+  const i = PL.i, all = PL.all; calmState(false);
+  PL = { i, k: -1, t: 0, playing: false, all };
+  const sc = SCEN[i];
+  for (let j = 0; j < k; j++) { const st = sc.steps[j]; applyStep(st); for (let n = 0, tt = 0; n < 1000; n++, tt += .05) { if ((tt >= st.d && (!st.w || st.w())) || tt >= st.d + 20) break; tick(.05); } }
+  PL.playing = true; PL.k = k - 1; nextStep();
+}
+function stepPlayer(dt) {
+  if (!PL || !PL.playing) return;
+  PL.t += dt; const st = SCEN[PL.i].steps[PL.k];
+  if ((PL.t >= st.d && (!st.w || st.w())) || PL.t >= st.d + 20) nextStep();
+}
+function stopPlayer() { PL = null; $('cap').style.display = 'none'; $('hint').style.display = ''; renderList(); }
+function showCap() {
+  if (!PL) return;
+  const sc = SCEN[PL.i], st = sc.steps[PL.k];
+  $('cap').style.display = 'block'; $('hint').style.display = 'none';
+  $('cText').textContent = st.c;
+  $('cStep').textContent = sc.t + ' · ' + (PL.k + 1) + ' / ' + sc.steps.length + (PL.all ? ' · scenario ' + (PL.i + 1) + ' of ' + SCEN.length : '');
+  $('cPlay').textContent = PL.playing ? 'Pause' : (PL.k === sc.steps.length - 1 && PL.t >= st.d ? 'Replay' : 'Play');
+  $('cBack').disabled = PL.k === 0;
+  $('cNext').textContent = PL.k === sc.steps.length - 1 ? (PL.all && PL.i + 1 < SCEN.length ? 'Next scenario' : 'Done') : 'Next';
+  renderList();
+}
+function renderList() {
+  $('scList').innerHTML = SCEN.map((s, i) => '<li><button data-sc="' + i + '" class="' + (PL && PL.i === i ? 'on' : '') + '"><i>' + (i + 1) + '</i><b>' + esc(s.t) + '</b><span>' + esc(s.d) + '</span></button></li>').join('');
+}
+$('scList').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) playScenario(+b.dataset.sc, false); });
+$('playAll').onclick = () => playScenario(0, true);
+$('cPlay').onclick = () => {
+  if (!PL) return; const sc = SCEN[PL.i], last = PL.k === sc.steps.length - 1 && PL.t >= sc.steps[PL.k].d;
+  if (last && !PL.playing) { playScenario(PL.i, PL.all); return; }
+  PL.playing = !PL.playing; showCap();
+};
+$('cNext').onclick = () => { if (!PL) return; const sc = SCEN[PL.i]; if (PL.k === sc.steps.length - 1) { if (PL.all && PL.i + 1 < SCEN.length) playScenario(PL.i + 1, true); else stopPlayer(); } else { PL.playing = true; nextStep(); } };
+$('cBack').onclick = () => { if (PL && PL.k > 0) goStep(PL.k - 1); };
+$('cClose').onclick = stopPlayer;
+document.addEventListener('keydown', e => {
+  if (!PL || /input|select|textarea/i.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') $('cNext').click(); else if (e.key === 'ArrowLeft') $('cBack').click(); else if (e.key === ' ') { e.preventDefault(); $('cPlay').click(); } else if (e.key === 'Escape') stopPlayer();
+});
+
+/* ---------------- try it yourself: sliders ---------------- */
+const MC = [['rh', 'Humidity, sacrum', 30, 100, 1, '%'], ['heelRh', 'Humidity, heels', 30, 100, 1, '%'], ['temp', 'Skin temp, sacrum', 31, 38, .1, '°C'], ['heelTemp', 'Skin temp, heels', 29, 36, .1, '°C']];
+const SL = SITES.map((_, f) => f).filter(f => SITES[f].sl);
+function setMode(m) {
+  document.querySelectorAll('.mtabs button').forEach(b => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); });
+  $('pScen').hidden = m !== 'scen'; $('pTry').hidden = m !== 'try';
+}
+document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => { setMode(b.dataset.mode); if (b.dataset.mode === 'try' && PL) stopPlayer(); });
+function buildSliders() {
+  $('zSliders').innerHTML = SL.map(f => { const s = SITES[f]; return '<div class="sl"><label for="z' + f + '" title="' + esc(s.n) + '">' + esc(s.s) + '</label><input type="range" id="z' + f + '" min="0" max="60" step="1" value="' + s.base + '" aria-label="' + esc(s.n) + ' pressure"><output id="zo' + f + '"></output></div>'; }).join('');
+  $('mSliders').innerHTML = MC.map(([k, n, a, b, s]) => '<div class="sl"><label for="m' + k + '">' + esc(n) + '</label><input type="range" id="m' + k + '" min="' + a + '" max="' + b + '" step="' + s + '"><output id="mo' + k + '"></output></div>').join('');
+  SL.forEach(f => {
+    const el = $('z' + f);
+    el.addEventListener('pointerdown', () => { S.drag = f; });
+    ['pointerup', 'pointercancel', 'change', 'blur'].forEach(ev => el.addEventListener(ev, () => { if (S.drag === f) S.drag = -1; }));
+    el.addEventListener('input', e => { takeOver(); S.push = []; setSitePressure(f, +e.target.value); });
+  });
+  MC.forEach(([k]) => $('m' + k).addEventListener('input', e => { takeOver(); S.mcT[k] = +e.target.value; if (k === 'temp' || k === 'heelTemp') S.ack[k === 'temp' ? 'warm' : 'heelwarm'] = false; }));
+  document.querySelectorAll('#evts button').forEach(b => b.onclick = () => { takeOver(); const k = b.dataset.ev; EV[k](!evOn[k]()); });
+  $('calm').onclick = () => { takeOver(); calmState(true); log('Reset to a calm patient', 'info'); };
+}
+function takeOver() { if (PL) stopPlayer(); }
+let lastCtrl = -1;
+function updateCtrl() {
+  if (realT - lastCtrl < .1) return; lastCtrl = realT;
+  const T = thr();
+  SL.forEach(f => {
+    const inp = $('z' + f), v = S.site[f], J = jobOf(f), core = SITES[f].core.map(c => S.g[gOf[c]]);
+    if (S.drag !== f && !isNaN(v)) inp.value = Math.round(v);
+    const st = J ? (J.mode === 'relief' ? 'bed acting' : J.mode === 'rest' ? 'resting ' + Math.max(0, Math.ceil(J.rest)) + ' s' : 'refilling') : core.some(g => g.state === 'firm') ? 'taking weight' : S.tiltDir ? 'tilted' : 'mmHg';
+    const cls = isNaN(v) ? '' : v >= T ? 'bad' : v >= T * .9 ? 'warn' : 'ok';
+    $('zo' + f).innerHTML = '<b class="' + cls + '">' + (isNaN(v) ? '—' : Math.round(v)) + '</b><small>' + st + '</small>';
+  });
+  $('wsum').textContent = 'Weight on the mattress: ' + (S.loadN.reduce((a, b) => a + b, 0) / 9.81).toFixed(1) + ' kg. It never changes: when one spot goes up, the rest of the body gets lighter.';
+  MC.forEach(([k, , , , s, u]) => {
+    const inp = $('m' + k); if (document.activeElement !== inp) inp.value = S.mcT[k];
+    $('mo' + k).innerHTML = '<b>' + (s < 1 ? S.mc[k].toFixed(1) : Math.round(S.mc[k])) + '</b><small>' + u + '</small>';
+  });
+  document.querySelectorAll('#evts button').forEach(b => b.setAttribute('aria-pressed', evOn[b.dataset.ev]()));
+}
+
+
+/* ---------------- sound (bedside buzzer, off until you turn it on) ---------------- */
+let actx = null, soundOn = false, nextBeep = 0;
+function beep() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.frequency.value = 1046; o.type = 'square'; g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .16);
+  } catch (e) { }
+}
+function soundTick() { if (!soundOn || !S.alerts.some(a => a.sev === 'red') || realT < nextBeep) return; nextBeep = realT + 1.4; beep(); setTimeout(beep, 180); }
+$('sound').onclick = () => { soundOn = !soundOn; $('sound').textContent = soundOn ? 'Buzzer sound on' : 'Buzzer sound off'; $('sound').setAttribute('aria-pressed', soundOn); if (soundOn) beep(); };
+
+/* ---------------- controls ---------------- */
+function setBraden(b) { S.braden = b; $('braden').value = String(b); log('Braden ' + b + ' entered → bed acts above ' + thr() + ' mmHg', 'ok'); }
+$('braden').onchange = e => setBraden(+e.target.value);
+$('xray').onclick = () => setXray(!xray);
+$('explode').onclick = () => setExplode(explodeT < .5);
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+$('copy').onclick = async () => {
+  const txt = S.log.map((e, i) => (i + 1) + '. ' + e.m).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; } catch (err) { $('copy').textContent = 'Blocked'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
+};
+addEventListener('claude:export', e => e.detail.setRows('#pLog', S.log.slice().reverse().map(x => ({ Event: x.m }))));
+
+/* ---------------- boot ---------------- */
+function start(saved) {
+  S.braden = (saved && saved.braden) || 12;
+  freshState(); buildPhone(); buildSliders(); renderList(); init3D();
+  window.claude?.hot?.snapshot?.(() => ({ braden: S.braden }));
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); if (gl3) update3D(dt); updatePhone(); updateCtrl(); soundTick(); if (PL) $('cBar').style.width = Math.min(100, PL.t / SCEN[PL.i].steps[PL.k].d * 100) + '%'; requestAnimationFrame(frame); }
+  updatePhone(true); requestAnimationFrame(frame);
+  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
