@@ -28,12 +28,35 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 
 header h1{font-size:22px;font-weight:700}
 .tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 #sound{margin-left:auto}
+.tag.live{color:var(--ok);border-color:var(--ok);font-weight:600}
+body.phone-remote #phoneCol{display:none}
+#qrDlg{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink);max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgb(0 0 0/.3)}
+#qrDlg::backdrop{background:rgb(0 0 0/.45)}
+#qrDlg h2{font-size:18px;margin:0 0 8px}
+#qrDlg ol{margin:8px 0;padding-left:20px;font-size:14px}
+#qrBox{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;margin:10px 0}
+#qrBox svg{width:220px;height:220px}
+#qrUrl{font:600 15px/1.3 ui-monospace,monospace;word-break:break-all;text-align:center;margin:0 0 6px}
 </style>
 <header>
   <h1>KarvatAlert</h1>
   <span class="tag">Concept simulation · illustrative values</span>
+  <span class="tag live" id="remoteTag" hidden>Nurse app on the phone · connected</span>
   <button id="sound" aria-pressed="false">Buzzer sound off</button>
+  <button id="connectPhone" hidden>Connect phone</button>
 </header>
+<dialog id="qrDlg" aria-labelledby="qrTitle">
+  <h2 id="qrTitle">Open the nurse app on your phone</h2>
+  <ol>
+    <li>Connect the phone to the same Wi-Fi or hotspot as this laptop.</li>
+    <li>Scan this code with the phone camera, or type the address.</li>
+    <li>Tap <b>Start</b> on the phone.</li>
+  </ol>
+  <div id="qrBox"></div>
+  <p id="qrUrl"></p>
+  <p class="note" id="qrState">Waiting for a phone…</p>
+  <form method="dialog" style="display:flex;justify-content:flex-end;margin-top:8px"><button>Close</button></form>
+</dialog>
 
 <style>
 main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) auto;min-height:0}
@@ -146,63 +169,7 @@ main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) auto;min-heig
 #phoneCol .cap{margin:0;font-size:14px;font-weight:600;text-align:center}
 #phoneCol .cap small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .phone{height:min(780px,calc(100vh - 150px));min-height:560px;aspect-ratio:9/19;background:#0b0d10;border-radius:44px;padding:10px;box-shadow:0 18px 40px rgb(0 0 0/.25),inset 0 0 0 2px #2a2f36}
-.scr{position:relative;height:100%;border-radius:35px;overflow:hidden;background:#f3f5f8;color:#14181d;display:flex;flex-direction:column;font-size:14px;color-scheme:light}
-.scr button,.scr select{color:#14181d;background:#fff;border-color:#dfe3e8;min-height:38px;font-size:13px;padding:0 10px}
-.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600}
-.sb .nt{width:84px;height:22px;background:#0b0d10;border-radius:12px}
-.sbi{display:flex;gap:5px;align-items:center}.sbi i{display:inline-block;width:20px;height:10px;border:1.5px solid #14181d;border-radius:3px;position:relative}.sbi i::after{content:"";position:absolute;inset:1px;right:5px;background:#14181d;border-radius:1px}
-.appbar{display:flex;align-items:baseline;justify-content:space-between;padding:6px 16px 8px}
-.appbar b{font-size:18px}.appbar span{font-size:13px;color:#5c6672}
-.pbody{flex:1;overflow-y:auto;padding:0 12px 12px}
-.scrn{display:none;flex-direction:column;gap:9px}.scrn.on{display:flex}
-.card{background:#fff;border-radius:16px;padding:11px 12px;box-shadow:0 1px 2px rgb(0 0 0/.06)}
-.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.bt{font-size:22px;font-weight:700;line-height:1.1}
-.bs{font-size:12px;color:#5c6672;margin-top:3px}
-.bs select{min-height:30px;padding:0 4px}
-#map{max-height:350px;width:auto;margin:0 auto;display:block}
-.hs{display:grid;grid-template-columns:8px minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:5px 0;font-size:13px;border-top:1px solid #eef0f3}.hs:nth-child(2){border-top:0}
-.hs i{width:8px;height:8px;border-radius:50%;background:#1769c9;display:inline-block}.hs span{grid-column:2;color:#5c6672;font-variant-numeric:tabular-nums}
-#map text{font-family:Inter,system-ui,sans-serif}
-.pill{font-size:12px;background:#eef1f5;border-radius:999px;padding:3px 9px;white-space:nowrap}
-.stat{border-radius:12px;padding:8px 11px;font-weight:600;font-size:14px;background:#e3f4ea;color:#155c32}
-.stat.blue{background:#e3eefb;color:#0f4f99}.stat.amber{background:#fcf0d4;color:#7a5200}.stat.red{background:#fde2e2;color:#9e1f1f}
-.acts3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.acts3 button{padding:0 4px;font-weight:600}
-.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef1f5;border-radius:12px;padding:3px}
-.seg3 button{border:0;background:none;font-weight:600;min-height:36px}
-.seg3 button.on{background:#1769c9;color:#fff}
-.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.mini div{background:#fff;border-radius:12px;padding:7px 10px;font-size:12px;color:#5c6672}
-.mini b{display:block;font-size:15px;color:#14181d;font-variant-numeric:tabular-nums}
-.mini .w{background:#fcf0d4}
-.ev{list-style:none;margin:0;padding:0;font-size:13px}
-.ev li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid #eef0f3;align-items:baseline}
-.ev li:first-child{border-top:0}
-.ev i{width:8px;height:8px;border-radius:50%;background:#9aa3ad;display:inline-block}
-.ev i.red{background:#d93b3b}.ev i.amber{background:#e0a100}.ev i.ok{background:#2fa75f}.ev i.air{background:#1769c9}
-.h3{font-size:13px;font-weight:600;color:#5c6672;margin:2px 2px 0}
-.al{border-radius:14px;padding:10px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0c35a}
-.al.red{box-shadow:inset 0 0 0 1.5px #e46262}
-.al .t{font-weight:700;font-size:14px}.al .d{font-size:13px;color:#5c6672;margin-top:2px}
-.al .a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.al .a button{font-weight:600}
-.none{font-size:13px;color:#5c6672;padding:6px 2px}
-.kg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.kg div{background:#fff;border-radius:12px;padding:9px 10px}
-.kg b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
-.kg span{font-size:12px;color:#5c6672}
-.bed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;border:0;text-align:left;min-height:56px;width:100%}
-.bed .dot{width:12px;height:12px;border-radius:50%;background:#2fa75f}
-.bed .dot.amber{background:#e0a100}.bed .dot.red{background:#d93b3b}.bed .dot.blue{background:#1769c9}
-.bed b{font-size:15px}.bed span{display:block;font-size:12px;color:#5c6672}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e6e9ee;padding:4px 6px 14px}
-.tabs button{border:0;background:none;min-height:46px;font-size:12px;font-weight:600;color:#6b7480;position:relative;border-radius:10px}
-.tabs button.on{color:#1769c9;background:#eef4fc}
-.tabs i{position:absolute;top:4px;right:10px;min-width:18px;height:18px;border-radius:9px;background:#d93b3b;color:#fff;font-style:normal;font-size:11px;line-height:18px;padding:0 4px;display:none}
-.push{position:absolute;left:10px;right:10px;top:-130px;background:rgb(255 255 255/.97);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgb(0 0 0/.25);z-index:5;transition:top .35s ease;cursor:pointer}
-.push.on{top:44px}
-.push .w{display:flex;justify-content:space-between;font-size:12px;color:#5c6672}
-.push b{display:block;font-size:14px;margin-top:2px}.push span{font-size:13px;color:#3b434c}
+/*__PHONECSS__*/
 @media(max-width:1279px){html,body{height:auto}body{display:block}main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}#stage{min-height:620px;grid-column:1;grid-row:1}#phoneCol{grid-column:2;grid-row:1}#ctrl{grid-column:1/-1;grid-row:2;border-right:0;border-top:1px solid var(--line)}#scList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}#pTry{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px 28px}#pTry>.note,#pTry>#calm{grid-column:1/-1}#pTry[hidden]{display:none}}
 @media(max-width:980px){main{display:flex;flex-direction:column}#stage{height:64vh;min-height:440px;order:1}#ctrl{order:2;display:flex}#phoneCol{order:3;border-left:0;border-top:1px solid var(--line);padding:18px 12px 28px}.phone{height:720px;min-height:0;max-width:calc(100vw - 24px)}}
 </style>
@@ -210,50 +177,14 @@ main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) auto;min-heig
   <p class="cap">On the nurse's smartphone<small>KarvatAlert companion app</small></p>
   <div class="phone"><div class="scr">
     <div class="sb"><span>02:10</span><span class="nt"></span><span class="sbi">4G <i></i></span></div>
-    <div class="push" id="push"></div>
-    <div class="appbar"><b>KarvatAlert</b><span>Ward 4 · Night</span></div>
-    <div class="pbody" id="pbody">
-      <section class="scrn on" id="sBed">
-        <div class="card">
-          <div class="bh"><div><div class="bt">Bed 12</div>
-            <div class="bs">65 kg · <label for="braden">Braden</label> <select id="braden"></select></div><div class="bs">Bed acts above <b id="limit">30</b> mmHg</div></div>
-            <span class="pill" id="pPos">On back</span></div>
-        </div>
-        <div class="stat" id="pStat">All zones under the limit</div>
-        <div class="card" style="padding:8px 6px 4px"><svg id="map" viewBox="0 0 220 372" role="img" aria-label="Pressure map: pressure over each air cell"></svg></div>
-        <div class="card" id="pHot"></div>
-        <div class="card"><div class="h3" style="margin:0 0 7px">Position · mattress tilt</div><div class="seg3"><button data-act="tiltL" id="pTL">Tilt left</button><button data-act="flat" id="pTF">Flat</button><button data-act="tiltR" id="pTR">Tilt right</button></div></div>
-        <div class="acts3"><button data-act="skin">Skin checked</button><button data-act="pad">Pad changed</button></div>
-        <div class="mini" id="pMicro"></div>
-        <div class="h3">Recent</div>
-        <div class="card"><ol class="ev" id="pRecent"></ol></div>
-      </section>
-      <section class="scrn" id="sWard">
-        <div class="h3">My beds</div>
-        <button class="bed" data-tab="bed"><i class="dot" id="w12d"></i><div><b>Bed 12</b><span id="w12s">All zones under the limit</span></div></button>
-        <div id="wardOthers" style="display:flex;flex-direction:column;gap:9px"></div>
-        <div class="none">Other beds show sample data.</div>
-      </section>
-      <section class="scrn" id="sAlerts">
-        <div class="h3">Active</div>
-        <div id="pAlerts" style="display:flex;flex-direction:column;gap:8px"></div>
-      </section>
-      <section class="scrn" id="sShift">
-        <div class="h3">Bed 12 this shift</div>
-        <div class="kg" id="pKpi"></div>
-        <div class="bh" style="align-items:center"><div class="h3">Handover log</div><button id="copy">Copy</button></div>
-        <div class="card"><ol class="ev" id="pLog"></ol></div>
-      </section>
-    </div>
-    <nav class="tabs" aria-label="App sections">
-      <button data-tab="ward">Ward</button><button data-tab="bed" class="on">Bed 12</button><button data-tab="alerts">Alerts<i id="badge"></i></button><button data-tab="shift">Shift</button>
-    </nav>
+<!--__PHONEAPP__-->
   </div></div>
 </aside>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!--__QRLIB__-->
 <script>
 {
 'use strict';
@@ -269,6 +200,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /*__3D__*/
 
 /*__UI__*/
+
+/*__SYNC__*/
 /* ---------------- sound (bedside buzzer, off until you turn it on) ---------------- */
 let actx = null, soundOn = false, nextBeep = 0;
 function beep() {
@@ -306,6 +239,7 @@ function start(saved) {
   function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); if (gl3) update3D(dt); updatePhone(); updateCtrl(); soundTick(); if (PL) $('cBar').style.width = Math.min(100, PL.t / SCEN[PL.i].steps[PL.k].d * 100) + '%'; requestAnimationFrame(frame); }
   updatePhone(true); requestAnimationFrame(frame);
   window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
+  initSync();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

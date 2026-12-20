@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KarvatAlert · Nurse app</title>
+<meta name="theme-color" content="#1769c9">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#f3f5f8;color:#14181d;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select{font:inherit;font-size:14px;color:#14181d;background:#fff;border:1px solid #dfe3e8;border-radius:10px;min-height:42px;padding:0 14px;cursor:pointer}
+button.on{background:#14181d;color:#fff;border-color:#14181d}
+/*__PHONECSS__*/
+/* on a real phone the app fills the screen: no device frame */
+.scr{height:100vh;height:100dvh;border-radius:0}
+.appbar{padding-top:max(10px,env(safe-area-inset-top))}
+.push.on{top:max(10px,env(safe-area-inset-top))}
+.tabs{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.appbar .conn{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:#fde2e2;color:#9e1f1f}
+.appbar .conn.ok{background:#e3f4ea;color:#155c32}
+#gate{position:fixed;inset:0;z-index:20;background:#f3f5f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#gate b{font-size:26px}
+#gate p{margin:0;color:#5c6672;max-width:320px}
+#go{background:#1769c9;color:#fff;border-color:#1769c9;font-weight:700;min-height:54px;padding:0 40px;font-size:17px;border-radius:14px}
+@media(min-width:600px){body{display:grid;place-items:center;background:#e6ecf2}.scr{height:min(860px,100dvh);width:420px;border-radius:24px;box-shadow:0 10px 40px rgb(0 0 0/.15)}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <b>KarvatAlert</b>
+  <p>Nurse app for Bed 12, live from the digital twin. Tap Start to turn on alert sound and vibration.</p>
+  <button id="go">Start</button>
+  <p id="gateNote">Connecting to the laptop…</p>
+</div>
+<div class="scr">
+<!--__PHONEAPP__-->
+</div>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/*__MODEL__*/
+
+/*__PHONE__*/
+
+/*__PHONECLIENT__*/
+}
+</script>
+</body>
+</html>

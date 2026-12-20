@@ -29,17 +29,41 @@ KarvatAlert is a hospital air mattress made of **187 small hexagonal air cells**
 
 In the simulation: pick a recorded scenario (13 of them, from *Pressure on the elbow* to *Power cut*), or open **Try it yourself** and drag a slider above the limit to watch the bed respond. Use **X-ray** to see every cell coloured by pressure and **Exploded** to see the layers.
 
+## Nurse app on your phone
+
+Run the twin on the laptop and the nurse app on a real phone, linked live. The phone shows the pressure map, hotspots, alerts and shift log, and its buttons (Tilt, Skin checked, Pad changed, alert actions, Braden score) act on the twin. No internet is needed.
+
+1. On the laptop, in this folder: `python3 serve.py` (Python 3 only, nothing to install). Keep that window open.
+2. Open **http://localhost:8000** in Chrome or Edge on the laptop.
+3. Connect the phone to the **same Wi-Fi or hotspot** as the laptop. Click **Connect phone** in the twin and scan the QR code, or type the address that `serve.py` prints.
+4. Tap **Start** on the phone (this turns on alert sound and vibration). The phone mock-up on the laptop hides while the real phone is connected, and comes back if it disconnects.
+
+Tips:
+- If the venue Wi-Fi stops devices from seeing each other, turn on the phone's hotspot and connect the laptop to it.
+- On Windows, allow Python through the firewall when asked.
+- Set the phone's screen timeout to 10 minutes or more for the demo.
+- Optional: Chrome menu → **Add to Home screen** gives the app an icon.
+
+Opened from GitHub Pages or as a file, the twin works on its own as before (no Connect phone button).
+
 ## Repository
 
 ```
 index.html                              the simulation (three.js from a CDN) — GitHub Pages entry point
 KarvatAlert-digital-twin-offline.html   the same page with three.js built in
+phone.html                              the nurse app for a real phone (served by serve.py)
+serve.py                                runs the twin and the phone app together on your Wi-Fi (standard library only)
 src/model.js                            honeycomb layout, valve groups, weight-conserving pressure model, rules, events
 src/scene3d.js                          3D scene: skinned patient, body-settling solver, cells, cover, air system
-src/ui.js                               nurse phone app, recorded scenarios, sliders
+src/ui.js                               recorded scenarios, sliders
+src/phone_app.html, phone.css, phone_ui.js   the nurse app's screens, shared by the twin's mock-up and phone.html
+src/phone_template.html, phone_client.js     phone.html: full-screen layout and the live link to the twin
+src/sync_twin.js                        the twin's side of the live link (only active when served by serve.py)
+src/vendor/qrcode.js                    QR code generator (Kazuhiko Arase, MIT licence)
 src/template.html                       page layout and styles
-build.py                                assembles index.html (and the offline copy)
+build.py                                assembles index.html, phone.html (and the offline copy)
 tests/test_scenarios.py                 plays every scenario headlessly and checks the results
+tests/test_phone_sync.py                checks the live link between the twin and the phone app
 report/                                 report (Markdown + PDF), screenshots, PDF build script
 deck/                                   8-slide pitch deck (PDF)
 ```
@@ -47,11 +71,12 @@ deck/                                   8-slide pitch deck (PDF)
 ## Build and test
 
 ```bash
-python3 build.py                                    # rebuild index.html from src/
+python3 build.py                                    # rebuild index.html and phone.html from src/
 npm install three@0.128.0                           # only for the offline copy
 python3 build.py --offline node_modules/three       # rebuild the offline copy
 pip install playwright && playwright install chromium
 python3 tests/test_scenarios.py                     # play all 13 scenarios headlessly
+python3 tests/test_phone_sync.py                    # check the twin ↔ phone live link
 ```
 
-The simulation is a single self-contained HTML page using [three.js](https://threejs.org/) r128 (MIT licence). No server is needed.
+The simulation is a single self-contained HTML page using [three.js](https://threejs.org/) r128 (MIT licence). No server is needed for the twin on its own; `serve.py` is only for the phone link.

@@ -1,0 +1,38 @@
+    <div class="push" id="push"></div>
+    <div class="appbar"><b>KarvatAlert</b><span>Ward 4 · Night</span></div>
+    <div class="pbody" id="pbody">
+      <section class="scrn on" id="sBed">
+        <div class="card">
+          <div class="bh"><div><div class="bt">Bed 12</div>
+            <div class="bs">65 kg · <label for="braden">Braden</label> <select id="braden"></select></div><div class="bs">Bed acts above <b id="limit">30</b> mmHg</div></div>
+            <span class="pill" id="pPos">On back</span></div>
+        </div>
+        <div class="stat" id="pStat">All zones under the limit</div>
+        <div class="card" style="padding:8px 6px 4px"><svg id="map" viewBox="0 0 220 372" role="img" aria-label="Pressure map: pressure over each air cell"></svg></div>
+        <div class="card" id="pHot"></div>
+        <div class="card"><div class="h3" style="margin:0 0 7px">Position · mattress tilt</div><div class="seg3"><button data-act="tiltL" id="pTL">Tilt left</button><button data-act="flat" id="pTF">Flat</button><button data-act="tiltR" id="pTR">Tilt right</button></div></div>
+        <div class="acts3"><button data-act="skin">Skin checked</button><button data-act="pad">Pad changed</button></div>
+        <div class="mini" id="pMicro"></div>
+        <div class="h3">Recent</div>
+        <div class="card"><ol class="ev" id="pRecent"></ol></div>
+      </section>
+      <section class="scrn" id="sWard">
+        <div class="h3">My beds</div>
+        <button class="bed" data-tab="bed"><i class="dot" id="w12d"></i><div><b>Bed 12</b><span id="w12s">All zones under the limit</span></div></button>
+        <div id="wardOthers" style="display:flex;flex-direction:column;gap:9px"></div>
+        <div class="none">Other beds show sample data.</div>
+      </section>
+      <section class="scrn" id="sAlerts">
+        <div class="h3">Active</div>
+        <div id="pAlerts" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="scrn" id="sShift">
+        <div class="h3">Bed 12 this shift</div>
+        <div class="kg" id="pKpi"></div>
+        <div class="bh" style="align-items:center"><div class="h3">Handover log</div><button id="copy">Copy</button></div>
+        <div class="card"><ol class="ev" id="pLog"></ol></div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="App sections">
+      <button data-tab="ward">Ward</button><button data-tab="bed" class="on">Bed 12</button><button data-tab="alerts">Alerts<i id="badge"></i></button><button data-tab="shift">Shift</button>
+    </nav>

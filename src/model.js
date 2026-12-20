@@ -193,7 +193,7 @@ function raise(id, sev, title, detail, acts) {
   S.alerts.push({ id, sev, title, detail, acts: acts || [] });
   if (sev === 'red') S.kpi.alerts++;
   log(title, sev === 'red' ? 'red' : 'amber');
-  alertsDirty = true; pushNote(title, detail);
+  alertsDirty = true; pushNote(title, detail, sev);
 }
 function clearAlert(id) { const n = S.alerts.length; S.alerts = S.alerts.filter(a => a.id !== id); if (n !== S.alerts.length) alertsDirty = true; }
 const has = id => S.alerts.some(a => a.id === id);
