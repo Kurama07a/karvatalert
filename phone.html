@@ -317,7 +317,7 @@ const STUCKG = gOf[cellAt(SITES[SI.scL].x, SITES[SI.scL].z)];
 const FAULTC = CELLS.map((c, i) => i).filter(i => dS(CELLS[i], 'caL') < .1);
 function freshState() {
   Object.assign(S, {
-    P: CALM_SHARE.map(s => s * WEIGHT_N), push: [], drag: -1,
+    P: CALM_SHARE.map(s => s * WEIGHT_N), push: [], drag: -1, hold: new Map(),
     presence: 1, presenceT: 1, occupied: true,
     tilt: 0, bedTilt: 0, selfRoll: 0, tiltDir: 0, tiltPending: false, sink: false,
     mains: true, battery: 100, stuck: -1,
@@ -372,6 +372,15 @@ function setSitePressure(f, v) {
   }
 }
 function settleToCalm(dt, tau) { const k = 1 - Math.exp(-dt / tau); S.P.forEach((v, f) => { S.P[f] = v + (CALM_SHARE[f] * WEIGHT_N - v) * k; }); }
+// spots pressed on the sensor box (S.hold: spot → newtons): their weight is set from outside, the rest of the body
+// carries what is left. It is weight, not a reading, so the bed can still soften the cells under a pressed spot.
+function holdLoads() {
+  const held = f => S.hold.has(f) && S.drag !== f;
+  let W = 0, rest = 0, sum = 0;
+  S.P.forEach((x, f) => { W += x; if (held(f)) sum += S.hold.get(f); else rest += x; });
+  const k = Math.min(1, W * .9 / Math.max(sum, 1e-6)), left = W - sum * k;
+  S.P.forEach((x, f) => { S.P[f] = held(f) ? S.hold.get(f) * k : x * left / Math.max(rest, 1e-6); });
+}
 const NODE_SITE = { occiput: () => 'head', scapula: z => z < 0 ? 'scL' : 'scR', back: () => 'back', sacrum: () => 'sac', buttock: z => z < 0 ? 'buL' : 'buR', thigh: z => z < 0 ? 'thL' : 'thR', calf: z => z < 0 ? 'caL' : 'caR', heel: z => z < 0 ? 'heL' : 'heR' };
 const dentScale = (nd, z) => { const f = SI[NODE_SITE[nd.k](z)], v = S.site[f]; return clamp((isNaN(v) ? SITES[f].base : v) / SITES[f].base, .25, 1.8); };
 
@@ -537,6 +546,7 @@ function tick(dt) {
   if (S.push.length) S.push = S.push.filter(({ f, v }) => { const cur = S.site[f]; if (isNaN(cur) || Math.abs(v - cur) < .4) return false; setSitePressure(f, cur + clamp(v - cur, -12 * dt, 12 * dt)); return true; });
   // while a hotspot rests (or the patient lies tilted) their weight settles back as they make small movements
   if (S.drag < 0 && !S.push.length && (S.jobs.some(J => J.mode === 'rest') || (S.tiltDir && !S.tiltPending))) settleToCalm(dt, S.tiltDir ? 3 : 2.5);
+  if (S.hold.size) holdLoads();
   // more weight on one side of the trunk and legs rolls the body a little that way (the arms don't)
   let Lw = 0, Rw = 0; SITES.forEach((s, f) => { if (s.fix === 'arm') return; if (s.side < 0) Lw += S.P[f]; else if (s.side > 0) Rw += S.P[f]; });
   const rollT = clamp((Lw - Rw) / 60 * 6, -8, 8) * S.presence, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2);

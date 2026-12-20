@@ -30,20 +30,30 @@ header h1{font-size:22px;font-weight:700}
 #sound{margin-left:auto}
 .tag.live{color:var(--ok);border-color:var(--ok);font-weight:600}
 body.phone-remote #phoneCol{display:none}
-#qrDlg{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink);max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgb(0 0 0/.3)}
-#qrDlg::backdrop{background:rgb(0 0 0/.45)}
-#qrDlg h2{font-size:18px;margin:0 0 8px}
-#qrDlg ol{margin:8px 0;padding-left:20px;font-size:14px}
+#qrDlg,#boxDlg{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink);max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgb(0 0 0/.3)}
+#qrDlg::backdrop,#boxDlg::backdrop{background:rgb(0 0 0/.45)}
+#qrDlg h2,#boxDlg h2{font-size:18px;margin:0 0 8px}
+#qrDlg ol,#boxDlg ol{margin:8px 0;padding-left:20px;font-size:14px}
 #qrBox{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;margin:10px 0}
 #qrBox svg{width:220px;height:220px}
 #qrUrl{font:600 15px/1.3 ui-monospace,monospace;word-break:break-all;text-align:center;margin:0 0 6px}
+#boxPads{display:flex;flex-direction:column;gap:12px;margin:12px 0}
+#boxPads .pad{display:grid;grid-template-columns:3.4em minmax(0,1fr) 7.4em;gap:6px 8px;align-items:center;font-size:14px}
+#boxPads label{font-weight:600}#boxPads select{min-height:36px;padding:0 8px}
+#boxPads output{text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+#boxPads output b{display:block;font-size:14px}#boxPads output small{color:var(--mute);font-size:12px}
+#boxPads .bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+#boxPads .bar i{display:block;height:100%;width:0;background:var(--air);transition:width .1s}
+#boxDlg .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
 </style>
 <header>
   <h1>KarvatAlert</h1>
   <span class="tag">Concept simulation · illustrative values</span>
   <span class="tag live" id="remoteTag" hidden>Nurse app on the phone · connected</span>
+  <span class="tag live" id="boxTag" hidden>Sensor box · connected</span>
   <button id="sound" aria-pressed="false">Buzzer sound off</button>
   <button id="connectPhone" hidden>Connect phone</button>
+  <button id="connectBox" hidden>Connect sensor box</button>
 </header>
 <dialog id="qrDlg" aria-labelledby="qrTitle">
   <h2 id="qrTitle">Open the nurse app on your phone</h2>
@@ -56,6 +66,21 @@ body.phone-remote #phoneCol{display:none}
   <p id="qrUrl"></p>
   <p class="note" id="qrState">Waiting for a phone…</p>
   <form method="dialog" style="display:flex;justify-content:flex-end;margin-top:8px"><button>Close</button></form>
+</dialog>
+<dialog id="boxDlg" aria-labelledby="boxTitle">
+  <h2 id="boxTitle">Sensor box</h2>
+  <ol>
+    <li>Plug the box into this laptop with its USB cable.</li>
+    <li>Click <b>Connect</b> and pick the box's port (CP2102, CH340 or "USB serial").</li>
+    <li>Press a pad: more weight goes onto its spot on the body, and the bed responds.</li>
+  </ol>
+  <div id="boxPads"></div>
+  <p class="note" id="boxState" aria-live="polite">Not connected.</p>
+  <div class="row">
+    <button id="boxCal" disabled>Calibrate</button>
+    <button id="boxConn">Connect</button>
+    <form method="dialog"><button>Close</button></form>
+  </div>
 </dialog>
 
 <style>
@@ -2760,7 +2785,7 @@ const STUCKG = gOf[cellAt(SITES[SI.scL].x, SITES[SI.scL].z)];
 const FAULTC = CELLS.map((c, i) => i).filter(i => dS(CELLS[i], 'caL') < .1);
 function freshState() {
   Object.assign(S, {
-    P: CALM_SHARE.map(s => s * WEIGHT_N), push: [], drag: -1,
+    P: CALM_SHARE.map(s => s * WEIGHT_N), push: [], drag: -1, hold: new Map(),
     presence: 1, presenceT: 1, occupied: true,
     tilt: 0, bedTilt: 0, selfRoll: 0, tiltDir: 0, tiltPending: false, sink: false,
     mains: true, battery: 100, stuck: -1,
@@ -2815,6 +2840,15 @@ function setSitePressure(f, v) {
   }
 }
 function settleToCalm(dt, tau) { const k = 1 - Math.exp(-dt / tau); S.P.forEach((v, f) => { S.P[f] = v + (CALM_SHARE[f] * WEIGHT_N - v) * k; }); }
+// spots pressed on the sensor box (S.hold: spot → newtons): their weight is set from outside, the rest of the body
+// carries what is left. It is weight, not a reading, so the bed can still soften the cells under a pressed spot.
+function holdLoads() {
+  const held = f => S.hold.has(f) && S.drag !== f;
+  let W = 0, rest = 0, sum = 0;
+  S.P.forEach((x, f) => { W += x; if (held(f)) sum += S.hold.get(f); else rest += x; });
+  const k = Math.min(1, W * .9 / Math.max(sum, 1e-6)), left = W - sum * k;
+  S.P.forEach((x, f) => { S.P[f] = held(f) ? S.hold.get(f) * k : x * left / Math.max(rest, 1e-6); });
+}
 const NODE_SITE = { occiput: () => 'head', scapula: z => z < 0 ? 'scL' : 'scR', back: () => 'back', sacrum: () => 'sac', buttock: z => z < 0 ? 'buL' : 'buR', thigh: z => z < 0 ? 'thL' : 'thR', calf: z => z < 0 ? 'caL' : 'caR', heel: z => z < 0 ? 'heL' : 'heR' };
 const dentScale = (nd, z) => { const f = SI[NODE_SITE[nd.k](z)], v = S.site[f]; return clamp((isNaN(v) ? SITES[f].base : v) / SITES[f].base, .25, 1.8); };
 
@@ -2980,6 +3014,7 @@ function tick(dt) {
   if (S.push.length) S.push = S.push.filter(({ f, v }) => { const cur = S.site[f]; if (isNaN(cur) || Math.abs(v - cur) < .4) return false; setSitePressure(f, cur + clamp(v - cur, -12 * dt, 12 * dt)); return true; });
   // while a hotspot rests (or the patient lies tilted) their weight settles back as they make small movements
   if (S.drag < 0 && !S.push.length && (S.jobs.some(J => J.mode === 'rest') || (S.tiltDir && !S.tiltPending))) settleToCalm(dt, S.tiltDir ? 3 : 2.5);
+  if (S.hold.size) holdLoads();
   // more weight on one side of the trunk and legs rolls the body a little that way (the arms don't)
   let Lw = 0, Rw = 0; SITES.forEach((s, f) => { if (s.fix === 'arm') return; if (s.side < 0) Lw += S.P[f]; else if (s.side > 0) Rw += S.P[f]; });
   const rollT = clamp((Lw - Rw) / 60 * 6, -8, 8) * S.presence, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2);
@@ -3929,7 +3964,7 @@ function updateCtrl() {
   SL.forEach(f => {
     const inp = $('z' + f), v = S.site[f], J = jobOf(f), core = SITES[f].core.map(c => S.g[gOf[c]]);
     if (S.drag !== f && !isNaN(v)) inp.value = Math.round(v);
-    const st = J ? (J.mode === 'relief' ? 'bed acting' : J.mode === 'rest' ? 'resting ' + Math.max(0, Math.ceil(J.rest)) + ' s' : 'refilling') : core.some(g => g.state === 'firm') ? 'taking weight' : S.tiltDir ? 'tilted' : 'mmHg';
+    const st = J ? (J.mode === 'relief' ? 'bed acting' : J.mode === 'rest' ? 'resting ' + Math.max(0, Math.ceil(J.rest)) + ' s' : 'refilling') : S.hold.has(f) ? 'sensor box' : core.some(g => g.state === 'firm') ? 'taking weight' : S.tiltDir ? 'tilted' : 'mmHg';
     const cls = isNaN(v) ? '' : v >= T ? 'bad' : v >= T * .9 ? 'warn' : 'ok';
     $('zo' + f).innerHTML = '<b class="' + cls + '">' + (isNaN(v) ? '—' : Math.round(v)) + '</b><small>' + st + '</small>';
   });
@@ -4007,6 +4042,159 @@ function initSync() {
   }).catch(() => { });
 }
 
+
+/* ---------------- sensor box: two pressure pads read by an ESP32, plugged in by USB ----------------
+   Uses Web Serial, so it needs Chrome or Edge on a computer; elsewhere the button stays hidden and nothing changes.
+   The ESP32 sends one line 20 times a second, "KA,<pad 1 mV>,<pad 2 mV>" (hardware/sensor_box/sensor_box.ino).
+   Each pad stands for one spot on the body: untouched = this patient lying calm, a hard press = 60 mmHg.
+   The box sets the weight on that spot (S.hold, see holdLoads in model.js). The bed responds as it does to the
+   sliders, so a relieved spot comes down in the twin even while the pad stays pressed. */
+const BOX_DT = .05;                  // seconds between lines: the sketch sends 20 a second
+const BOX_MAX = 60, BOX_TOUCH = 50;  // mmHg for a hard press; mV above the hands-off reading before a touch counts
+const BOX_KEY = 'karvatalert-box';
+const BOX = {
+  port: null, reader: null, piped: null, on: false, seen: false, stale: false, n: 0, lastT: 0, cal: null,
+  pads: ['sac', 'heR'].map(id => ({ f: SI[id], zero: 0, full: 2000, sm: NaN, norm: 0, v: 0, down: false, active: false, quiet: 0 }))
+};
+function boxLoad() {
+  try {
+    JSON.parse(localStorage.getItem(BOX_KEY)).pads.forEach((q, i) => {
+      const p = BOX.pads[i]; if (!p || !q) return;
+      if (q.site in SI && SITES[SI[q.site]].sl) p.f = SI[q.site];
+      if (q.full > q.zero) { p.zero = q.zero; p.full = q.full; }
+    });
+  } catch (e) { }
+}
+function boxSave() {
+  try { localStorage.setItem(BOX_KEY, JSON.stringify({ pads: BOX.pads.map(p => ({ site: SITES[p.f].id, zero: Math.round(p.zero), full: Math.round(p.full) })) })); } catch (e) { }
+}
+const boxState = t => { $('boxState').textContent = t; };
+function boxUi() {
+  const live = BOX.on && BOX.seen;
+  $('boxTag').hidden = !live;
+  $('connectBox').textContent = BOX.on ? 'Sensor box' : 'Connect sensor box';
+  $('boxConn').textContent = BOX.on ? 'Disconnect' : 'Connect';
+  $('boxCal').disabled = !live || !!BOX.cal;
+}
+
+// one line from the box; boot messages and anything else that isn't a reading are ignored
+function boxLine(s) {
+  const m = /^KA,(-?\d+),(-?\d+)/.exec(s.trim()); if (!m) return;
+  BOX.n++; BOX.lastT = performance.now();
+  if (!BOX.seen) { BOX.seen = true; boxState('Box found. Press a pad.'); boxUi(); }
+  if (BOX.stale) { BOX.stale = false; boxState('Readings back.'); }
+  [+m[1], +m[2]].forEach((mv, i) => { const p = BOX.pads[i]; p.sm = isNaN(p.sm) ? mv : p.sm + (mv - p.sm) * .35; });
+  if (BOX.cal) boxCalStep(); else boxDrive();
+}
+function boxDrive() {
+  let pressed = false;
+  BOX.pads.forEach(p => {
+    p.norm = clamp((p.sm - p.zero - BOX_TOUCH) / Math.max(100, p.full - p.zero - BOX_TOUCH), 0, 1);
+    const was = p.down; p.down = p.norm > (was ? .02 : .05);
+    if (p.down && !was) pressed = true;
+  });
+  if (pressed) { takeOver(); S.push = []; }   // a press takes over from a recorded scenario, like a slider does
+  BOX.pads.forEach(p => {
+    const s = SITES[p.f]; p.v = s.base + (BOX_MAX - s.base) * p.norm;
+    // let go: the spot goes back to calm, and 1.5 s later the box hands it back to the sliders and scenarios
+    if (p.down) { p.active = true; p.quiet = 0; } else if (p.active && (p.quiet += BOX_DT) > 1.5) { p.active = false; S.hold.delete(p.f); }
+    if (p.active) S.hold.set(p.f, CALM_SHARE[p.f] * WEIGHT_N * p.v / s.base);   // weight that reads v on normal cells
+  });
+}
+function boxRelease() { BOX.pads.forEach(p => { if (p.active) S.hold.delete(p.f); p.active = p.down = false; p.quiet = 0; p.norm = 0; }); }
+
+// calibrate: 1.5 s hands off (the zero), then 4.5 s to press each pad as hard as in the demo (that press = 60 mmHg)
+const CAL_ZERO = 30, CAL_END = 120;   // in lines
+function boxCalibrate() { if (!BOX.seen) return; boxRelease(); BOX.cal = { n: 0, z: [0, 0], hi: [-1e9, -1e9] }; boxUi(); }
+function boxCalStep() {
+  const C = BOX.cal; C.n++;
+  if (C.n <= CAL_ZERO) {
+    if (C.n > CAL_ZERO / 2) BOX.pads.forEach((p, i) => { C.z[i] += p.sm / (CAL_ZERO / 2); });
+    boxState('Calibrating: hands off both pads…'); return;
+  }
+  BOX.pads.forEach((p, i) => { C.hi[i] = Math.max(C.hi[i], p.sm); });
+  if (C.n < CAL_END) { boxState('Now press each pad as hard as you will in the demo… ' + Math.ceil((CAL_END - C.n) * BOX_DT)); return; }
+  const kept = [];
+  BOX.pads.forEach((p, i) => {
+    p.zero = C.z[i];
+    if (C.hi[i] - p.zero >= 200) p.full = p.zero + (C.hi[i] - p.zero) * .9;   // 90%, so a firm press reaches the top
+    else { p.full = Math.max(p.full, p.zero + 300); kept.push(i + 1); }
+  });
+  BOX.cal = null; boxSave(); boxUi();
+  boxState('Calibrated: a press that hard now reads ' + BOX_MAX + ' mmHg.' + (kept.length ? ' Pad ' + kept.join(' and ') + ' wasn\'t pressed, so it kept its old range.' : ''));
+}
+
+async function boxConnect() {
+  let port;
+  try { port = await navigator.serial.requestPort(); }
+  catch (e) { boxState(e.name === 'NotFoundError' ? 'No port chosen.' : 'This page can\'t reach USB devices here. Open the twin directly in Chrome or Edge.'); return; }
+  try { await port.open({ baudRate: 115200 }); }
+  catch (e) { boxState('Could not open the port. Close the Arduino serial monitor if it is open.' + (/Linux/.test(navigator.userAgent) ? ' On Linux, also check that you are in the dialout group.' : '')); return; }
+  port.setSignals({ dataTerminalReady: false, requestToSend: false }).catch(() => { });   // don't hold the ESP32 in reset
+  Object.assign(BOX, { port, on: true, seen: false, n: 0, lastT: performance.now() });
+  BOX.pads.forEach(p => { p.sm = NaN; });
+  boxState('Connected. Waiting for readings…'); boxUi();
+  setTimeout(() => { if (BOX.port === port && !BOX.seen) boxState('No readings yet. Is the sketch uploaded? Try pressing EN on the board.'); }, 3000);
+  boxRead(port);
+}
+async function boxRead(port) {
+  while (port.readable && BOX.port === port) {
+    const dec = new TextDecoderStream(), reader = dec.readable.getReader();
+    BOX.reader = reader; BOX.piped = port.readable.pipeTo(dec.writable).catch(() => { });
+    let buf = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value; let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const s = buf.slice(0, i); buf = buf.slice(i + 1);
+          try { boxLine(s); } catch (e) { setTimeout(() => { throw e; }); }   // report it, but keep reading
+        }
+        if (buf.length > 256) buf = '';
+      }
+    } catch (e) { } finally { reader.releaseLock(); }
+    await BOX.piped;
+  }
+  if (BOX.port === port) boxLost('Sensor box unplugged. Plug it back in and click Connect.');
+}
+async function boxDisconnect() {
+  const port = BOX.port, reader = BOX.reader, piped = BOX.piped;
+  BOX.port = null; boxRelease();
+  try { if (reader) await reader.cancel(); } catch (e) { }
+  if (piped) await piped;
+  try { await port.close(); } catch (e) { }
+  BOX.on = BOX.seen = false; BOX.cal = null; boxState('Disconnected.'); boxUi();
+}
+function boxLost(msg) {
+  const port = BOX.port; BOX.port = null; boxRelease();
+  if (port) port.close().catch(() => { });
+  BOX.on = BOX.seen = false; BOX.cal = null; boxState(msg); boxUi();
+}
+
+function boxTick() {
+  // readings stopped while a pad was pressed (cable pulled, board reset): let go rather than freeze the spot
+  if (BOX.on && BOX.seen && performance.now() - BOX.lastT > 1500 && BOX.pads.some(p => p.active)) { boxRelease(); BOX.stale = true; boxState('No readings for a moment: check the USB cable.'); }
+  if (!$('boxDlg').open) return;
+  BOX.pads.forEach((p, i) => {
+    $('boxBar' + i).style.width = Math.round((BOX.cal ? clamp(p.sm / 3300, 0, 1) : p.norm) * 100) + '%';
+    $('boxOut' + i).innerHTML = !BOX.seen || isNaN(p.sm) ? '<b>—</b>' : '<b>' + (BOX.cal ? '…' : p.down ? Math.round(p.v) + ' mmHg' : 'not pressed') + '</b><small>' + Math.round(p.sm) + ' mV</small>';
+  });
+}
+function initBox() {
+  if (!('serial' in navigator)) return;
+  boxLoad();
+  $('boxPads').innerHTML = BOX.pads.map((p, i) => '<div class="pad"><label for="boxSite' + i + '">Pad ' + (i + 1) + '</label><select id="boxSite' + i + '">' +
+    SL.map(f => '<option value="' + f + '"' + (f === p.f ? ' selected' : '') + '>' + esc(SITES[f].n) + '</option>').join('') +
+    '</select><output id="boxOut' + i + '"><b>—</b></output><div class="bar"><i id="boxBar' + i + '"></i></div></div>').join('');
+  BOX.pads.forEach((p, i) => { $('boxSite' + i).onchange = e => { if (p.active) S.hold.delete(p.f); p.active = p.down = false; p.f = +e.target.value; boxSave(); }; });
+  const btn = $('connectBox'); btn.hidden = false;
+  btn.onclick = () => { boxTick(); $('boxDlg').showModal(); };
+  $('boxConn').onclick = () => { if (BOX.on) boxDisconnect(); else boxConnect(); };
+  $('boxCal').onclick = boxCalibrate;
+  boxUi(); setInterval(boxTick, 100);
+}
+
 /* ---------------- sound (bedside buzzer, off until you turn it on) ---------------- */
 let actx = null, soundOn = false, nextBeep = 0;
 function beep() {
@@ -4043,8 +4231,8 @@ function start(saved) {
   let last = performance.now();
   function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); if (gl3) update3D(dt); updatePhone(); updateCtrl(); soundTick(); if (PL) $('cBar').style.width = Math.min(100, PL.t / SCEN[PL.i].steps[PL.k].d * 100) + '%'; requestAnimationFrame(frame); }
   updatePhone(true); requestAnimationFrame(frame);
-  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
-  initSync();
+  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, box: { BOX, line: boxLine }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
+  initSync(); initBox();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

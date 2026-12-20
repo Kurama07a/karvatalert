@@ -30,20 +30,30 @@ header h1{font-size:22px;font-weight:700}
 #sound{margin-left:auto}
 .tag.live{color:var(--ok);border-color:var(--ok);font-weight:600}
 body.phone-remote #phoneCol{display:none}
-#qrDlg{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink);max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgb(0 0 0/.3)}
-#qrDlg::backdrop{background:rgb(0 0 0/.45)}
-#qrDlg h2{font-size:18px;margin:0 0 8px}
-#qrDlg ol{margin:8px 0;padding-left:20px;font-size:14px}
+#qrDlg,#boxDlg{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink);max-width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgb(0 0 0/.3)}
+#qrDlg::backdrop,#boxDlg::backdrop{background:rgb(0 0 0/.45)}
+#qrDlg h2,#boxDlg h2{font-size:18px;margin:0 0 8px}
+#qrDlg ol,#boxDlg ol{margin:8px 0;padding-left:20px;font-size:14px}
 #qrBox{background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;margin:10px 0}
 #qrBox svg{width:220px;height:220px}
 #qrUrl{font:600 15px/1.3 ui-monospace,monospace;word-break:break-all;text-align:center;margin:0 0 6px}
+#boxPads{display:flex;flex-direction:column;gap:12px;margin:12px 0}
+#boxPads .pad{display:grid;grid-template-columns:3.4em minmax(0,1fr) 7.4em;gap:6px 8px;align-items:center;font-size:14px}
+#boxPads label{font-weight:600}#boxPads select{min-height:36px;padding:0 8px}
+#boxPads output{text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}
+#boxPads output b{display:block;font-size:14px}#boxPads output small{color:var(--mute);font-size:12px}
+#boxPads .bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+#boxPads .bar i{display:block;height:100%;width:0;background:var(--air);transition:width .1s}
+#boxDlg .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
 </style>
 <header>
   <h1>KarvatAlert</h1>
   <span class="tag">Concept simulation · illustrative values</span>
   <span class="tag live" id="remoteTag" hidden>Nurse app on the phone · connected</span>
+  <span class="tag live" id="boxTag" hidden>Sensor box · connected</span>
   <button id="sound" aria-pressed="false">Buzzer sound off</button>
   <button id="connectPhone" hidden>Connect phone</button>
+  <button id="connectBox" hidden>Connect sensor box</button>
 </header>
 <dialog id="qrDlg" aria-labelledby="qrTitle">
   <h2 id="qrTitle">Open the nurse app on your phone</h2>
@@ -56,6 +66,21 @@ body.phone-remote #phoneCol{display:none}
   <p id="qrUrl"></p>
   <p class="note" id="qrState">Waiting for a phone…</p>
   <form method="dialog" style="display:flex;justify-content:flex-end;margin-top:8px"><button>Close</button></form>
+</dialog>
+<dialog id="boxDlg" aria-labelledby="boxTitle">
+  <h2 id="boxTitle">Sensor box</h2>
+  <ol>
+    <li>Plug the box into this laptop with its USB cable.</li>
+    <li>Click <b>Connect</b> and pick the box's port (CP2102, CH340 or "USB serial").</li>
+    <li>Press a pad: more weight goes onto its spot on the body, and the bed responds.</li>
+  </ol>
+  <div id="boxPads"></div>
+  <p class="note" id="boxState" aria-live="polite">Not connected.</p>
+  <div class="row">
+    <button id="boxCal" disabled>Calibrate</button>
+    <button id="boxConn">Connect</button>
+    <form method="dialog"><button>Close</button></form>
+  </div>
 </dialog>
 
 <style>
@@ -202,6 +227,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /*__UI__*/
 
 /*__SYNC__*/
+
+/*__BOX__*/
 /* ---------------- sound (bedside buzzer, off until you turn it on) ---------------- */
 let actx = null, soundOn = false, nextBeep = 0;
 function beep() {
@@ -238,8 +265,8 @@ function start(saved) {
   let last = performance.now();
   function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); if (gl3) update3D(dt); updatePhone(); updateCtrl(); soundTick(); if (PL) $('cBar').style.width = Math.min(100, PL.t / SCEN[PL.i].steps[PL.k].d * 100) + '%'; requestAnimationFrame(frame); }
   updatePhone(true); requestAnimationFrame(frame);
-  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
-  initSync();
+  window.__twin = { S, SOL, tick, setTilt, actSkin, setSitePressure, computeOut, SITES, SI, GRP, CELLS, N, NG, gOf, jobOf, thr, setView, setXray, setExplode, setTab, playScenario, goStep, SCEN, get V() { return V; }, get gl3() { return gl3; }, get PL() { return PL; }, box: { BOX, line: boxLine }, frameOnce: dt => { tick(dt); if (gl3) update3D(dt); updatePhone(true); updateCtrl(); } };
+  initSync(); initBox();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

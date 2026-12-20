@@ -189,7 +189,7 @@ function updateCtrl() {
   SL.forEach(f => {
     const inp = $('z' + f), v = S.site[f], J = jobOf(f), core = SITES[f].core.map(c => S.g[gOf[c]]);
     if (S.drag !== f && !isNaN(v)) inp.value = Math.round(v);
-    const st = J ? (J.mode === 'relief' ? 'bed acting' : J.mode === 'rest' ? 'resting ' + Math.max(0, Math.ceil(J.rest)) + ' s' : 'refilling') : core.some(g => g.state === 'firm') ? 'taking weight' : S.tiltDir ? 'tilted' : 'mmHg';
+    const st = J ? (J.mode === 'relief' ? 'bed acting' : J.mode === 'rest' ? 'resting ' + Math.max(0, Math.ceil(J.rest)) + ' s' : 'refilling') : S.hold.has(f) ? 'sensor box' : core.some(g => g.state === 'firm') ? 'taking weight' : S.tiltDir ? 'tilted' : 'mmHg';
     const cls = isNaN(v) ? '' : v >= T ? 'bad' : v >= T * .9 ? 'warn' : 'ok';
     $('zo' + f).innerHTML = '<b class="' + cls + '">' + (isNaN(v) ? '—' : Math.round(v)) + '</b><small>' + st + '</small>';
   });

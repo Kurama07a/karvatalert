@@ -9,6 +9,9 @@ Get three.js r128 for the offline build with:  npm install three@0.128.0
 
 The phone app's screens (src/phone_app.html, src/phone.css, src/phone_ui.js) are shared by the
 twin's phone mock-up and by phone.html, which runs on a real phone through serve.py.
+
+src/sensor_box.js is the twin's side of the sensor box (two pressure pads on an ESP32, over Web Serial);
+the board's sketch and wiring guide are in hardware/.
 """
 import pathlib
 import re
@@ -46,6 +49,7 @@ def build_page() -> str:
         ("/*__3D__*/", src("scene3d.js")),
         ("/*__UI__*/", src("phone_ui.js") + "\n" + src("ui.js")),
         ("/*__SYNC__*/", src("sync_twin.js")),
+        ("/*__BOX__*/", src("sensor_box.js")),
     ))
 
 
